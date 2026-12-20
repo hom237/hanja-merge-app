@@ -48,3 +48,11 @@
 - `scripts/prepare-web.mjs`가 `web/` 폴더 전체를 `www/`로 복사하게 바꾸기
 - 전후로 헤드리스 크롬에서 같은 결과인지 확인(콘솔 에러 0, 합성·도감·단어장·써 보기 동작)
 - 기존 사용자 저장 데이터(localStorage 키 `hanja-merge-v1`, `hm-ink`, `hm_vibe`, `hm_mate`, `hm_onboarded`)는 그대로 읽혀야 함
+
+## 그다음 할 일 (출시 전 개발, 12-20 정함 · 위에서부터)
+1. **한자 글꼴을 앱에 넣기** — 지금 Noto Serif JP를 fonts.googleapis.com에서 불러옴 → 오프라인(부대 등)에선 폰 기본 글꼴로 떨어져 한국·중국식 자형이 나올 수 있음(신자체 앱에 치명적). 게임에 나오는 글자만 남긴 서브셋 글꼴(woff2)을 `web/`에 넣고 `@font-face`로 로컬 우선. 화면 문구용 한글 글꼴도 외부에서 불러오면 같이 처리
+2. **학습 기록 백업·복원** — 진행이 전부 localStorage에만 있어 앱 삭제·폰 변경 시 사라짐. 설정에 「백업 내보내기 / 불러오기」(S 전체 + hm-ink 등, JSON 파일). 내보내기는 `INK.exp()`와 같은 방식(앱에선 app/native.js의 공유로 감), 불러오기는 파일 선택 → 확인 후 덮어쓰기
+3. **오류 기록** — `window.onerror`·`unhandledrejection`을 localStorage에 최근 50개 쌓고(시각, 메시지, 위치, 앱 버전), 손글씨 기록·백업 내보내기 파일에 같이 담기. 동기 테스트 때 원인 찾기용
+4. **앱 아이콘·시작 화면** — 지금 Capacitor 기본 아이콘. `assets/icon.png`(1024px)·`assets/splash.png`를 두고 워크플로에서 `@capacitor/assets`로 생성. 아이콘 그림은 사용자와 정하기
+- 있으면 좋은 것: 상태바 색을 게임 바탕에 맞추기(@capacitor/status-bar)·위아래 안전 영역 확인 / 첫 실행 1~2초 로딩 화면 / 개인정보처리방침 페이지(GitHub Pages, "데이터를 서버로 보내지 않음" — Play 출시에 필요)
+- 참고: AI 해설은 Gemini API 키 방식이라 인터넷 필요(설정에서 켜는 사람만)
