@@ -1,0 +1,11 @@
+{
+  "appId": "com.hanjamerge.app",
+  "appName": "한자 합성",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

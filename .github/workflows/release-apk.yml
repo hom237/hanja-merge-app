@@ -1,0 +1,95 @@
+# 한자 합성 — APK 빌드 + GitHub Releases 배포
+# · main에 web/index.html(게임)이나 app/·설정이 바뀌어 푸시되면 자동으로 돌아감 (Actions 탭에서 손으로도 실행 가능)
+# · versionName = package.json 의 version, versionCode = 이 워크플로가 돈 횟수(run_number) → 매번 1씩 커짐
+# · 서명 키는 저장소 Settings → Secrets 에 넣어 둔 값을 씀 (README 참고)
+# · 커밋 메시지에 [skip ci] 를 넣으면 그 푸시는 빌드하지 않음
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'app/**', 'capacitor.config.json', 'package.json', '.github/workflows/release-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 변경 사항(커밋 메시지)을 이전 릴리스부터 모으려고 전체 기록을 받음
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: 패키지 설치
+        run: npm install
+
+      - name: 버전 정하기
+        id: ver
+        run: |
+          NAME=$(node -p "require('./package.json').version")
+          CODE=${{ github.run_number }}
+          echo "name=$NAME" >> $GITHUB_OUTPUT
+          echo "code=$CODE" >> $GITHUB_OUTPUT
+          echo "tag=v$NAME-b$CODE" >> $GITHUB_OUTPUT
+          echo "apk=hanja-merge-$NAME-b$CODE.apk" >> $GITHUB_OUTPUT
+          echo "prev=$(git describe --tags --abbrev=0 2>/dev/null || true)" >> $GITHUB_OUTPUT
+
+      - name: 웹 파일 준비 (게임 + 업데이트 확인)
+        run: node scripts/prepare-web.mjs
+
+      - name: 안드로이드 프로젝트 만들기·동기화
+        run: |
+          [ -d android ] || npx cap add android
+          npx cap sync android
+
+      - name: 앱 버전 넣기
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ steps.ver.outputs.code }}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${{ steps.ver.outputs.name }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: 릴리스 빌드
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: 서명
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          $BT/zipalign -p -f 4 "$IN" aligned.apk
+          $BT/apksigner sign --ks release.keystore --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "${{ steps.ver.outputs.apk }}" aligned.apk
+          $BT/apksigner verify "${{ steps.ver.outputs.apk }}"
+          rm -f release.keystore
+
+      - name: version.json 만들기
+        run: node scripts/make-version-json.mjs "${{ steps.ver.outputs.name }}" "${{ steps.ver.outputs.code }}" "${{ steps.ver.outputs.tag }}" "${{ steps.ver.outputs.apk }}" "${{ steps.ver.outputs.prev }}"
+
+      - name: GitHub Releases 에 올리기
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: 한자 합성 ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
+          body_path: RELEASE.md
+          make_latest: true
+          files: |
+            ${{ steps.ver.outputs.apk }}
+            version.json
