@@ -12,8 +12,12 @@ function iosTick(){if(!iosSw){const l=document.createElement('label');l.setAttri
     const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);
     l.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(l);iosSw=l;}
   iosSw.click();}
+// 앱: Haptics.impact(파형 진동)가 일부 삼성 폰에서 안 느껴져서, 단순한 길이 진동(Haptics.vibrate)을 씀. [진동, 쉼, 진동] ms
+const HNAT={LIGHT:[20],MEDIUM:[35],HEAVY:[30,55,50]};
 function haptic(s){if(!VIBE.on)return;s=s||'LIGHT';
-  try{if(NATIVE.Haptics){NATIVE.Haptics.impact({style:s});return;}
+  try{const H=NATIVE.Haptics;
+    if(H&&H.vibrate){const p=HNAT[s]||HNAT.LIGHT,go=ms=>{const r=H.vibrate({duration:ms});r&&r.catch&&r.catch(()=>{});};
+      go(p[0]);if(p[2])setTimeout(()=>go(p[2]),p[0]+p[1]);return;}
     if(navigator.vibrate){navigator.vibrate(HPAT[s]||14);return;}
     if(IOS){iosTick();if(s==='HEAVY')setTimeout(iosTick,90);}
   }catch(e){}}
@@ -1722,6 +1726,8 @@ const AI=(()=>{
       <section class="setCard" style="margin-top:14px">
         <div class="setRow"><div><b>📳 진동</b><p>카드가 붙을 때 '톡', 합성될 때 '찰싹-쿵' 하고 진동해요. 아이폰은 앱으로 설치하면 제대로 느껴져요(웹에서는 iOS 18 이상에서 짧게만).</p></div>
           <label class="tg"><input type="checkbox" id="vibeTg" ${VIBE.on?'checked':''}><span></span></label></div>
+        <div class="vTest" style="margin-top:8px"><p style="margin:0 0 6px;font-size:12.5px;color:var(--ink2)">진동이 안 느껴지면 아래 버튼을 하나씩 눌러 보고, 어느 게 울리는지 알려 주세요. (시험용)</p>
+          <div class="wbtns" style="justify-content:flex-start"><button class="wbtn" data-v="a">① 톡</button><button class="wbtn" data-v="b">② 길게</button><button class="wbtn" data-v="c">③ 웹 방식</button></div></div>
         <div class="setRow" style="margin-top:12px"><div><b>✨ 짝 카드 반짝이기</b><p>카드를 집으면 합칠 수 있는 카드가 반짝여요. ✨가 붙은 짝은 아직 못 만든 새 한자가 나와요. 스스로 찾아보고 싶으면 꺼 두세요.</p></div>
           <label class="tg"><input type="checkbox" id="mateTg" ${MATE.on?'checked':''}><span></span></label></div>
       </section>
@@ -1741,6 +1747,12 @@ const AI=(()=>{
     q('#obReplay').onclick=()=>{el.classList.remove('on');OB.start(true);};
     q('#mateTg').onchange=e=>{MATE.on=e.target.checked;try{localStorage.setItem('hm_mate',MATE.on?'1':'0');}catch(_){}
       toast(MATE.on?'짝 카드가 반짝여요':'짝 카드 반짝이기를 껐어요');};
+    // 진동 시험: ① 예전 방식(파형) ② 길이 진동(지금 방식) ③ 브라우저 진동 — 켜기/끄기와 상관없이 바로 울림
+    el.querySelectorAll('.vTest [data-v]').forEach(b=>b.onclick=async()=>{const H=NATIVE.Haptics,v=b.dataset.v;
+      try{if(v==='c'){if(!navigator.vibrate)return toast('③ 이 화면에선 웹 진동을 못 써요');toast(navigator.vibrate(300)?'③ 진동을 보냈어요':'③ 폰이 진동을 막았어요');return;}
+        if(!H)return toast('①② 는 앱에서만 시험할 수 있어요');
+        if(v==='a')await H.impact({style:'HEAVY'});else await H.vibrate({duration:300});toast(`${v==='a'?'①':'②'} 진동을 보냈어요`);}
+      catch(e){toast('진동 오류: '+String(e&&e.message||e).replace(/[<>&]/g,''));}});
     q('#vibeTg').onchange=e=>{VIBE.on=e.target.checked;try{localStorage.setItem('hm_vibe',VIBE.on?'1':'0');}catch(_){}
       if(VIBE.on)haptic('HEAVY');toast(VIBE.on?'진동을 켰어요':'진동을 껐어요');};
     q('.tg').onclick=e=>{if(!verified()){e.preventDefault();toast('먼저 Gemini API 키를 인증해 주세요');q('#keyIn')&&q('#keyIn').focus();}};
