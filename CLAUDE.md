@@ -9,25 +9,26 @@
 - `docs/상용한자-확장.md` — 2,136자 데이터를 만든 방식, 자동 분해·모양 대체
 
 ## 구조
-- `web/index.html` — **게임 전체(원본)**. 순수 HTML/CSS/JS 한 파일, 약 4.3MB. React 등 프레임워크 없음
-  - 12-20부터 이 파일이 원본. claude.ai 아티팩트(옛 프로토타입)는 더 이상 고치지 않음
+- `web/` — **게임 원본**. 순수 HTML/CSS/JS, React 등 프레임워크 없음 (12-20에 4.3MB 한 파일 → 아래처럼 나눔. claude.ai 아티팩트(옛 프로토타입)는 더 이상 고치지 않음)
+  - `index.html` 뼈대(화면 요소 + 스크립트 불러오는 순서) / `style.css` / `game.js` 게임 코드 전부
+  - `data/*.js` 데이터: `hanja.js`(BASE·COMP·STAGES·BASE_X·COMP_X) · `rad.js`(RAD) · `pos.js`(POS) · `exw.js`(EXW) · `kv.js`(KV) · `radko.js`(RADKO)
+  - 모두 일반 `<script>`라 전역 이름을 그대로 나눠 씀. **data/*.js → game.js 순서**로 불러옴(game.js가 D·TPL·STROKES를 데이터에서 계산)
 - `app/native.js` — 앱에서만: 파일 공유(Filesystem+Share 플러그인으로 navigator.share 대체), 휴대폰 뒤로가기(DLG_BACK → closeDlg → 앱 종료)
 - `app/updater.js` — 앱에서만: GitHub Releases의 version.json으로 새 버전 알림(APK 직접 배포용)
-- `scripts/prepare-web.mjs` — web/index.html → www/ 복사 + native.js·updater.js 붙임
+- `scripts/prepare-web.mjs` — web/ 폴더 전체 → www/ 복사(.md 빼고) + native.js·updater.js 붙임
 - `.github/workflows/release-apk.yml` — main에 `web/**`·`app/**`·설정이 푸시되면 APK 빌드 → 서명 → Releases 게시
 - Capacitor 7, appId `com.hanjamerge.app`(바꾸지 말 것), `android/` 폴더는 빌드 때마다 새로 만들어서 저장소에 없음
 
-## web/index.html 지도 (줄 번호는 대략, 바뀔 수 있음)
-- ~630: 진동(NATIVE·VIBE·haptic) / ~652 `BASE`·`COMP`(기본 카드·합성식) / ~1176 `STAGES`(29단계) / ~1209 `BASE_X`·`COMP_X`(상용 확장)
-- ~3150: `STROKES`(획수) · `D`(글자 정보: hun 훈, eum 음, on 음독, kun 훈독) · `RAD` · `POS`(부품 배치) · `EXW`(예시 단어) · `TYPE`
-- ~3166: `SAVE='hanja-merge-v1'`(localStorage 저장 키, 상태 객체 `S`, `save()`) / ~3192 `DLG_BACK`·`openDlg`·`closeDlg`
-- ~3251 `GOO`(찰싹 붙기) · `MATE`(짝 카드 반짝이기) · 힌트(`HINT_MAX`)
-- ~3516 `NOTE` IIFE: 단어장 전부 (PAGE, SHEET, openList, openNote, listMode, editMode, flipMode, writeMode, mkPad, noteSettings, 간격 반복 sr* 함수, `window.INK` 손글씨 기록)
-- ~4069 `KV`(KanjiVG 획 데이터, **한 줄이 2.7MB** — 통째로 읽거나 출력하지 말 것) · `TPL`(인식용 템플릿) · 인식(recognizeIn, prepUser, alignFree, sdist) · 진단(diagWrite, partSwap, `DG_AVG`)
-- ~4461 도감 검색(초성 등) · ~4898 온보딩
+## web/game.js 지도 (줄 번호는 대략, 바뀔 수 있음)
+- ~6: 진동(NATIVE·VIBE·haptic) / ~22 `STROKES`(획수) · `D`(글자 정보: hun 훈, eum 음, on 음독, kun 훈독, BASE·COMP로 만듦) · `radOf` · `RECIPE` · `TYPE`
+- ~38: `SAVE='hanja-merge-v1'`(localStorage 저장 키, 상태 객체 `S`, `save()`) / ~64 `DLG_BACK`·`openDlg`·`closeDlg`
+- ~123 `GOO`(찰싹 붙기) · ~243 `MATE`(짝 카드 반짝이기) · ~311 힌트(`HINT_MAX`)
+- ~388 `NOTE` IIFE: 단어장 전부 (PAGE, SHEET, openList, openNote, listMode, editMode, flipMode, writeMode, mkPad, noteSettings, 간격 반복 sr* 함수, `window.INK` 손글씨 기록)
+- ~893 픽셀 인식 / ~943 획 인식: `TPL`(KV로 만든 인식용 템플릿) · recognizeIn, prepUser, alignFree, sdist · 진단(diagWrite, partSwap, `DG_AVG`)
+- ~1331 도감 검색(초성 등) · ~1768 온보딩
 
 ## 작업 규칙
-- **큰 줄 주의**: 4069~4070줄(KV)은 수백만 자. grep/sed 결과에 이 줄이 통째로 찍히지 않게 `grep -o '패턴.\{0,80\}'`처럼 잘라서 볼 것
+- **큰 줄 주의**: `web/data/*.js`는 한 줄이 수만~수백만 자(`kv.js`는 3.3MB). 통째로 읽거나 grep/sed 결과에 찍히지 않게 `grep -o '패턴.\{0,80\}'`처럼 잘라서 볼 것
 - 고친 뒤 확인: 헤드리스 크롬(Playwright)으로 열어 콘솔 에러 없는지 + 고친 화면 동작 확인. 손글씨는 마우스로 TPL 좌표를 그려서 시험 가능
 - **손글씨 채점 기준은 가짜(흔든) 글씨로만 정하지 말 것** — 두 번 실패함(멀쩡한 言·心·力·目을 틀림 처리). 실제 손글씨 기록(설정 → 손글씨 기록 내보내기, `hanja-ink-*.json`)으로 맞출 것
 - 신자체(일본 상용한자 자형) 기준. 한국 정자로 바꾸지 말 것
@@ -41,13 +42,6 @@
 - 첫 APK v0.1.0-b1 빌드 성공 → 부대 동기들에게 배포해 테스트·손글씨 수집 예정
 - 복무 중엔 **완전 무료(광고·결제 없음)** — 수익 기능 넣지 말 것(군인복무기본법 영리 업무 금지). 수익화는 전역 뒤
 - 출시 전 최우선: 쓰기 채점·해설 정확도
-
-## 추천 첫 작업: web/index.html 나누기
-4.3MB 한 파일이라 고치기 무겁다. 동작은 그대로 두고 나눈다:
-- `web/data/*.js` (KV, TPL 원본, D, COMP, BASE, STAGES, POS, EXW 등 데이터) / `web/game.js` / `web/style.css` / `web/index.html`(뼈대)
-- `scripts/prepare-web.mjs`가 `web/` 폴더 전체를 `www/`로 복사하게 바꾸기
-- 전후로 헤드리스 크롬에서 같은 결과인지 확인(콘솔 에러 0, 합성·도감·단어장·써 보기 동작)
-- 기존 사용자 저장 데이터(localStorage 키 `hanja-merge-v1`, `hm-ink`, `hm_vibe`, `hm_mate`, `hm_onboarded`)는 그대로 읽혀야 함
 
 ## 그다음 할 일 (출시 전 개발, 12-20 정함 · 위에서부터)
 1. **한자 글꼴을 앱에 넣기** — 지금 Noto Serif JP를 fonts.googleapis.com에서 불러옴 → 오프라인(부대 등)에선 폰 기본 글꼴로 떨어져 한국·중국식 자형이 나올 수 있음(신자체 앱에 치명적). 게임에 나오는 글자만 남긴 서브셋 글꼴(woff2)을 `web/`에 넣고 `@font-face`로 로컬 우선. 화면 문구용 한글 글꼴도 외부에서 불러오면 같이 처리

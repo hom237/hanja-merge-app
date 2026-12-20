@@ -11,7 +11,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| `web/index.html` | **게임 파일** (아티팩트에서 받은 HTML을 이 이름으로 넣기) |
+| `web/` | **게임 원본** (`index.html` 뼈대 · `style.css` · `game.js` · `data/*.js` 데이터) |
 | `app/updater.js` | 앱 안 업데이트 확인(바텀시트). 빌드 때 게임 HTML에 자동으로 붙음 |
 | `scripts/prepare-web.mjs` | `web/` → `www/` 복사 + 업데이트 스크립트 붙이기 |
 | `scripts/make-version-json.mjs` | 릴리스용 `version.json`·설명 만들기(커밋 메시지 → 변경 사항) |
@@ -23,8 +23,8 @@
 이 폴더를 새 저장소로 올려요. 비공개 저장소면 앱이 릴리스를 못 읽으니 **공개(Public)** 로 만들어요.
 (게임 코드를 공개하기 싫으면: 코드는 비공개 저장소에, 릴리스만 올릴 공개 저장소를 따로 두는 방법도 있어요 — 필요하면 말해 주세요)
 
-### 2) 게임 파일 넣기
-프로토타입 아티팩트에서 HTML을 내려받아 `web/index.html` 로 저장해요.
+### 2) 게임 파일
+게임은 `web/` 폴더에 있어요 (이미 들어 있음).
 
 ### 3) 서명 키 만들기 (PC에서, JDK의 keytool)
 ```bash
@@ -47,7 +47,7 @@ GitHub 저장소 → Settings → Secrets and variables → Actions → New repo
 
 ## 배포하기 (매번)
 
-1. 게임을 고쳤으면 `web/index.html` 을 새 파일로 바꾸고 커밋·푸시
+1. 게임(`web/`)을 고쳐서 main에 커밋·푸시
 2. Actions가 자동으로 빌드 → 몇 분 뒤 **Releases**에 `hanja-merge-0.1.0-b12.apk` 같은 파일이 올라옴
 3. 이미 앱을 깐 사람은 앱을 켜면 업데이트 바텀시트가 떠요. 처음 깔 사람에겐 릴리스 페이지 주소를 보내 주면 돼요
 
