@@ -579,7 +579,8 @@ body.obOn #boardHint{opacity:0!important}
 #ob .center .big{font-size:64px;margin:0 0 4px}
 #hintNote{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:31;display:flex;align-items:center;gap:10px;
   background:#fff6dc;border:2px solid #f0c75e;border-radius:16px;padding:10px 14px 10px 12px;box-shadow:0 8px 22px rgba(120,90,30,.28);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;transition:transform .35s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
-#hintNote.on{transform:translate(-50%,0)}
+#hintNote:not(.on){transform:translate(-50%,calc(-100% - 40px - env(safe-area-inset-top)));visibility:hidden;transition:transform .35s cubic-bezier(.3,1.3,.5,1),visibility 0s .35s}   /* 숨김: 상태바가 있는 폰에서 아래쪽 끝이 삐져나오지 않게 화면 밖으로 충분히 + 그림자까지 안 보이게 */
+#hintNote.on{transform:translate(-50%,0);visibility:visible}
 #hintNote .bulb{font-size:26px;animation:bulbGlow 1s ease-in-out 2}
 @keyframes bulbGlow{50%{transform:scale(1.25) rotate(-8deg)}}
 #hintNote b{display:block;white-space:nowrap;font-size:15px;color:var(--ink)}
