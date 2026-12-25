@@ -15,8 +15,10 @@
   - 모두 일반 `<script>`라 전역 이름을 그대로 나눠 씀. **data/*.js → game.js 순서**로 불러옴(game.js가 D·TPL·STROKES를 데이터에서 계산)
 - `app/native.js` — 앱에서만: 파일 공유(Filesystem+Share 플러그인으로 navigator.share 대체), 휴대폰 뒤로가기(DLG_BACK → closeDlg → 앱 종료)
 - `app/updater.js` — 앱에서만: GitHub Releases의 version.json으로 새 버전 알림(APK 직접 배포용)
+- `plugins/digital-ink/` — **Kotlin Capacitor 플러그인**(Google ML Kit Digital Ink 손글씨 인식, JS에선 `Capacitor.Plugins.DigitalInk`: status·download·deleteModel·recognize). package.json에 `file:` 의존성이라 `npx cap sync`가 자동으로 붙임. 이 환경에선 안드로이드 빌드가 안 되니 컴파일은 PR 빌드(Actions)로 확인
 - `scripts/prepare-web.mjs` — web/ 폴더 전체 → www/ 복사(.md 빼고) + native.js·updater.js 붙임
-- `.github/workflows/release-apk.yml` — main에 `web/**`·`app/**`·설정이 푸시되면 APK 빌드 → 서명 → Releases 게시
+- `.github/workflows/release-apk.yml` — main에 `web/**`·`app/**`·`plugins/**`·설정이 푸시되면 APK 빌드 → 서명 → Releases 게시
+- `.github/workflows/pr-build.yml` — PR마다 디버그 APK 빌드(컴파일 확인) → Actions 실행 화면 Artifacts에 시험용 APK. 앱 ID `com.hanjamerge.app.test`·이름 '한자 합성 (시험)'이라 원래 앱과 따로 깔림(기록도 따로)
 - Capacitor 7, appId `com.hanjamerge.app`(바꾸지 말 것), `android/` 폴더는 빌드 때마다 새로 만들어서 저장소에 없음
 
 ## web/game.js 지도 (줄 번호는 대략, 바뀔 수 있음)
@@ -25,6 +27,9 @@
 - ~123 `GOO`(찰싹 붙기) · ~243 `MATE`(짝 카드 반짝이기) · ~311 힌트(`HINT_MAX`)
 - ~388 `NOTE` IIFE: 단어장 전부 (PAGE, SHEET, openList, openNote, listMode, editMode, flipMode, writeMode, mkPad, noteSettings, 간격 반복 sr* 함수, `window.INK` 손글씨 기록)
 - ~893 픽셀 인식 / ~943 획 인식: `TPL`(KV로 만든 인식용 템플릿) · recognizeIn, prepUser, alignFree, sdist · 진단(diagWrite, partSwap, `DG_AVG`)
+- 획 인식 바로 아래 `MLK`(ML Kit 연결: state·cands·download, 웹·모델 없음·실패면 null) · `MLK_WEAK`(ML Kit이 모를 수 있는 비상용·부품 258자 → 기존 방식) · `mlRankOk`·`mlSimpler`·`inkJudge` · `mlkOffer`(모델 받기 안내)
+  - 판정: ML Kit 1위면 맞음, 3위 안이면 획수가 맞고 앞 순위에 LOOK 짝이 없을 때만. 획수·획순·방향·부품 자리 피드백은 diagWrite·strokeFeedback 그대로
+  - 획 좌표는 `[x, y, 시각ms]`(시각은 ML Kit용, 기존 코드는 x·y만 읽음). 손글씨 기록에 `by`(ml/old)·`ml`(후보 5개)도 남김
 - ~1331 도감 검색(초성 등) · ~1768 온보딩
 
 ## 작업 규칙
@@ -44,9 +49,9 @@
 - 출시 전 최우선: 쓰기 채점·해설 정확도
 
 ## 그다음 할 일 (출시 전 개발, 12-20 정함 · 위에서부터)
-0. **(12-24 결정, 최우선) 손글씨 인식을 Google ML Kit Digital Ink로 바꾸기** — 지금 직접 만든 획 비교는 진짜 손글씨에 약함: 冃를 안쪽 가로획 하나만 써도(끝에 찍힌 점이 획으로 셈) '잘 썼어요', 心을 잘 써도 '모양이 조금 달라요'. 기준값 조정으로는 둘 다 못 고침
+0. **(12-24 결정, 최우선) 손글씨 인식을 Google ML Kit Digital Ink로 바꾸기** — 12-25 Kotlin 플러그인으로 구현(PR). **남은 일: 폰에서 동작 확인, 손글씨 기록으로 옛 방식 vs ML Kit 정답률 비교, 판정 기준(몇 위까지) 맞추기** · 지금 직접 만든 획 비교는 진짜 손글씨에 약함: 冃를 안쪽 가로획 하나만 써도(끝에 찍힌 점이 획으로 셈) '잘 썼어요', 心을 잘 써도 '모양이 조금 달라요'. 기준값 조정으로는 둘 다 못 고침
    - ML Kit: 폰 안에서 도는 손글씨 인식(Gboard와 같은 기술), 일본어(`ja`) 지원, 모델은 처음 한 번 내려받기(약 20MB) 뒤 오프라인
-   - 플러그인: 먼저 `@capacitor-mlkit/digital-ink-recognition`(Capawesome, Capacitor 7에 맞는 버전)을 검토. 맞지 않으면 직접 Kotlin 플러그인(`com.google.mlkit:digital-ink-recognition`) — 사용자가 Kotlin 안드로이드 개발자라 직접 짜는 것도 포트폴리오로 좋음(어느 쪽으로 갈지 사용자에게 물어볼 것)
+   - 플러그인: 사용자가 Kotlin 직접 작성으로 정함(12-24). Capawesome 것은 이제 Capacitor 8용만 있음 → `plugins/digital-ink/`
    - 역할 나누기: **무슨 글자인가 = ML Kit 후보 목록**(획 좌표 + 쓴 시각을 넘김, 쓰기 칸 크기를 writing area로), **획순·획수 피드백 = 지금 코드(diagWrite·partSwap)**. 후보 중 가진 한자/정답 글자가 몇 위인지로 판정
    - 쓰는 곳 셋 다: 한자 쓰기(도면·🔒 안내), 단어장 써 보기 채점, 도면 따라 쓰기
    - 앱에서만 동작 → 웹 미리보기·모델 미다운로드·실패 시엔 지금 인식으로 대신(같은 함수 이름으로 감싸기). 모델 내려받기는 첫 실행/설정에서 안내(와이파이 권장 문구)

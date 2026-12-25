@@ -588,3 +588,11 @@ body.obOn #boardHint{opacity:0!important}
 #toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-10px);background:rgba(43,29,18,.92);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:30;max-width:88%;text-align:center;pointer-events:none;line-height:1.45}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast .hzf{font-family:var(--hz);font-weight:900}
+/* 손글씨 인식 모델(ML Kit) 받기 안내 한 줄 — 쓰기 칸 위 */
+.mlkOffer{display:flex;align-items:center;gap:6px;margin:0 auto 8px;padding:7px 8px 7px 12px;max-width:var(--pad,300px);background:#e3ebf3;border-radius:12px;font-size:12.5px;color:var(--ink)}
+.mlkOffer span{flex:1;line-height:1.35}
+.mlkOffer small{color:var(--ink2)}
+.mlkOffer button{border:0;border-radius:9px;padding:6px 10px;font-weight:700;font-size:12.5px}
+.mlkOffer .go{background:var(--bp);color:#fff}
+.mlkOffer .later{background:transparent;color:var(--ink2)}
+.mlkOffer button:disabled{opacity:.6}

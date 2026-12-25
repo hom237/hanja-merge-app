@@ -16,7 +16,8 @@
     "@capacitor/core": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/haptics": "^7.0.0",
-    "@capacitor/share": "^7.0.0"
+    "@capacitor/share": "^7.0.0",
+    "hanja-digital-ink": "file:plugins/digital-ink"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
