@@ -1,7 +1,7 @@
 /* 한자 합성 — 앱(Capacitor)에서만 켜지는 연결 코드
    · 파일 공유: 안드로이드 WebView에는 navigator.share(파일)가 없어서, 손글씨 기록 내보내기가
      Filesystem(캐시 폴더에 저장) + Share(공유 창) 플러그인으로 가게 바꿔 줌
-   · 휴대폰 뒤로가기: 창이 열려 있으면 게임의 뒤로가기 순서(DLG_BACK)대로, 아무 창도 없으면 앱 종료 */
+   · 휴대폰 뒤로가기는 game.js의 phoneBack 하나만 씀 */
 (function () {
   var C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
@@ -16,17 +16,5 @@
     };
   }
 
-  if (P.App) {
-    P.App.addListener('backButton', function () {
-      try {
-        var veil = document.getElementById('veil'), np = document.getElementById('notesPage');
-        var open = (veil && veil.classList.contains('on')) || (np && np.classList.contains('on'));
-        if (open) {
-          if (typeof DLG_BACK === 'function') return DLG_BACK();
-          if (typeof closeDlg === 'function') return closeDlg();
-        }
-      } catch (e) {}
-      P.App.exitApp();
-    });
-  }
+  // 휴대폰 뒤로가기는 web/game.js(phoneBack)에서 처리 — 여기에도 리스너가 있으면 둘이 같이 돌아 앱이 꺼짐
 })();

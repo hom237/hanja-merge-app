@@ -1971,10 +1971,19 @@ function seedBoard(){
   if(OB.seen())setTimeout(()=>toast('<span class="hzf">木</span>을 다른 <span class="hzf">木</span> 위로 끌어 겹쳐 보세요!'),600);
   save();
 }
-if(NATIVE.App){NATIVE.App.addListener('backButton',()=>{
-  if($('#veil').classList.contains('on')){if(DLG_BACK)DLG_BACK();else closeDlg();}
-  else if($('#book').classList.contains('on'))$('#book').classList.remove('on');
-  else NATIVE.App.exitApp();});}
+// 휴대폰 뒤로가기 — 리스너는 여기 하나만(예전엔 app/native.js에도 있어서 둘이 같이 돌다 앱이 꺼졌음)
+// 순서: 팝업 → 단어장(화면 안 ‹ 버튼 → 그 화면의 DLG_BACK → 단어장 닫기) → 도감 → 앱 종료
+function phoneBack(){
+  if($('#veil').classList.contains('on')){if(DLG_BACK)DLG_BACK();else closeDlg();return true;}
+  const np=document.getElementById('notesPage');
+  if(np&&np.classList.contains('on')){
+    const bk=np.querySelector('.nBack');
+    if(bk&&bk.offsetParent)bk.click();
+    else{try{if(DLG_BACK){DLG_BACK();return true;}}catch(e){}const x=np.querySelector('.xbtn');if(x)x.click();else np.classList.remove('on');}
+    return true;}
+  if($('#book').classList.contains('on')){$('#book').classList.remove('on');return true;}
+  return false;}
+if(NATIVE.App){NATIVE.App.addListener('backButton',()=>{if(!phoneBack())NATIVE.App.exitApp();});}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 $('#nextPill').onclick=()=>openBook(S.stage+1<STAGES.length?S.stage+1:S.stage);
