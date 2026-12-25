@@ -1,0 +1,14 @@
+{
+  "name": "hanja-digital-ink",
+  "version": "0.1.0",
+  "private": true,
+  "description": "한자 합성 — Google ML Kit Digital Ink 손글씨 인식 (안드로이드 전용 Capacitor 플러그인, Kotlin)",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  }
+}

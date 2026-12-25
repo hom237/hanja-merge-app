@@ -746,15 +746,17 @@ const NOTE=(()=>{
         <div class="padwrap" style="--pad:${SZ}px"><canvas class="nPad"></canvas><div class="scount zero">0획 / ${need}획</div></div>
         <div class="nRes"></div>
         <div class="nTools"><div class="tools"><button class="nUndo">↶ 되돌리기</button><button class="nClr">지우기</button><button class="nShow">정답 보기</button></div><button class="primary nSubmit" disabled>제출하기</button></div>`;
+      mlkOffer(body.querySelector('.padwrap'));
       const sc=body.querySelector('.scount'),res=body.querySelector('.nRes'),sub=body.querySelector('.nSubmit');let wst=[];
       const ub=body.querySelector('.nUndoS');if(ub)ub.onclick=()=>{const h=hist.pop();if(!h)return;   // 이전 카드로: 그 답을 없던 일로
         const A=S.srs||(S.srs={});if(h.o)(A[h.c]||(A[h.c]={})).w=JSON.parse(h.o);else if(A[h.c])delete A[h.c].w;
         S.srsNew=JSON.parse(h.nw);SST.n--;if(h.a)SST.a--;i=h.i;save();haptic('LIGHT');show({c:h.c,k:h.k});};
       const judge=st=>{const L=[...new Set([...S.owned,c])],r=recognizeIn(st,L,5),me=r.find(y=>y.c===c);
         return r.length&&(r[0].c===c||(st.length===need&&me&&r.indexOf(me)<3&&me.d<0.12));};
-      const finish=(st,shown)=>{done=true;   // 정답 보기를 누르면 틀린 것으로 셈
-        const g=shown?null:diagWrite(st,c,judge(st)),ok=!!g&&g.kind==='ok';if(!ok&&!wrong){miss.push(c);wrong=true;}
-        const inkT=g?INK.add(c,st,g):0;   // 제출한 획 기록(정답 보기는 기록 안 함)
+      const finish=(st,shown,j)=>{done=true;   // 정답 보기를 누르면 틀린 것으로 셈 · j = inkJudge 결과(ML Kit 또는 기존 방식)
+        j=j||(shown?null:{ok:judge(st),by:'old',ml:null});
+        const g=shown?null:diagWrite(st,c,j.ok,j.ml,j.by==='ml'&&!j.ok),ok=!!g&&g.kind==='ok';if(!ok&&!wrong){miss.push(c);wrong=true;}
+        const inkT=g?INK.add(c,st,g,j):0;   // 제출한 획 기록(정답 보기는 기록 안 함)
         if(!graded){graded=true;const gg=shown?1:ok?3:g.kind==='order'?2:1,o0=srGet(c,'w'),prac=o0&&o0.q===2&&o0.d>Date.now()&&gg>1;   // 처음 낸 답으로만 복습 계산
           hist.push({c,k,i,a:gg===1,o:o0?JSON.stringify(o0):null,nw:JSON.stringify(S.srsNew||null)});
           if(!o0||!o0.q)srUseNew(n,'w');const o=srGrade(c,'w',gg);SST.n++;if(gg===1)SST.a++;
@@ -771,15 +773,21 @@ const NOTE=(()=>{
         wst=st;sub.disabled=!st.length;});   // 다 쓰고 제출하기를 눌러야 채점
       body.querySelector('.nUndo').onclick=()=>pad.undo();body.querySelector('.nClr').onclick=()=>pad.clear();
       body.querySelector('.nShow').onclick=()=>finish(null,true);
-      sub.onclick=()=>{if(!done&&wst.length)finish(wst);};
+      let judging=false;
+      sub.onclick=async()=>{if(done||judging||!wst.length)return;judging=true;sub.disabled=true;
+        const st=wst.slice(),j=await inkJudge(st,c,SZ,()=>judge(st));judging=false;
+        if(!done&&body.contains(sub))finish(st,false,j);};
     };show();
   }
   // ✍️ 손글씨 기록: 써 보기에서 제출한 획을 폰에만 모아 둠(채점 기준을 실제 손글씨로 맞추려고) · 설정에서 파일로 내보내기
   window.INK={K:'hm-ink',MAX:600,
     all(){try{return JSON.parse(localStorage.getItem(this.K))||[];}catch(e){return[];}},
     put(a){try{localStorage.setItem(this.K,JSON.stringify(a));}catch(e){}},
-    add(c,st,g){const t=Date.now(),a=this.all();
-      a.push({t,c,ok:g.kind==='ok'?1:0,k:g.kind,s:st.map(q=>{const st2=Math.max(1,Math.ceil(q.length/48));return q.filter((_,i)=>i%st2===0||i===q.length-1).map(p=>[+(+p[0]).toFixed(3),+(+p[1]).toFixed(3)]);})});
+    // 점 = [x, y, 첫 점부터 지난 ms](시각은 12-25부터) · by = 무엇으로 판정했나('ml' ML Kit / 'old' 획 비교) · ml = ML Kit 후보 앞 5개
+    add(c,st,g,j){const t=Date.now(),a=this.all(),t0=st[0]&&st[0][0]&&st[0][0][2];
+      const r={t,c,ok:g.kind==='ok'?1:0,k:g.kind,s:st.map(q=>{const st2=Math.max(1,Math.ceil(q.length/48));return q.filter((_,i)=>i%st2===0||i===q.length-1).map(p=>p.length>2&&t0?[+(+p[0]).toFixed(3),+(+p[1]).toFixed(3),Math.round(p[2]-t0)]:[+(+p[0]).toFixed(3),+(+p[1]).toFixed(3)]);})};
+      if(j){r.by=j.by;if(j.ml)r.ml=j.ml.slice(0,5).join('');}
+      a.push(r);
       while(a.length>this.MAX)a.shift();this.put(a);return t;},
     mark(t){const a=this.all(),r=a.find(x=>x.t===t);if(r){r.u=1;this.put(a);}},   // u=1: 사용자가 채점 결과에 동의 안 함
     async exp(){const a=this.all();if(!a.length)return toast('아직 써 본 기록이 없어요');
@@ -798,7 +806,7 @@ const NOTE=(()=>{
       strokes.forEach(st=>{let len=0;for(let k=1;k<st.length;k++)len+=Math.hypot(st[k][0]-st[k-1][0],st[k][1]-st[k-1][1]);
         if(len*SZ<1.5){ctx.beginPath();ctx.arc(st[0][0]*SZ,st[0][1]*SZ,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();return;}
         ctx.beginPath();st.forEach(([x,y],k)=>k?ctx.lineTo(x*SZ,y*SZ):ctx.moveTo(x*SZ,y*SZ));ctx.stroke();});};
-    const pt=e=>{const r=cv.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/SZ)),Math.min(1,Math.max(0,(e.clientY-r.top)/SZ))];};
+    const pt=e=>{const r=cv.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/SZ)),Math.min(1,Math.max(0,(e.clientY-r.top)/SZ)),Date.now()];};   // 세 번째 = 시각(ms, ML Kit용)
     cv.style.touchAction='none';
     cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}cur=[pt(e)];strokes.push(cur);draw();};
     cv.onpointermove=e=>{if(!cur)return;cur.push(pt(e));draw();};
@@ -1034,6 +1042,56 @@ function recognizeIn(strokes,list,k=20){
   return R.sort((a,b)=>a.d-b.d).slice(0,k).map(r=>({c:r.c,d:r.d,s:Math.exp(-r.d/0.1)}));
 }
 const recognize=strokes=>recognizeIn(strokes,S.owned);
+
+/* ======================================================================
+   손글씨 인식 v3 · Google ML Kit Digital Ink (앱에서만, plugins/digital-ink)
+   - 무슨 글자인가 = ML Kit 후보 순위 / 획수·획순·방향 피드백 = 위의 diagWrite·strokeFeedback (그대로)
+   - 앱이 아니거나(웹), 모델을 아직 안 받았거나, 인식이 실패하면 null → 부르는 쪽이 기존 획 비교(recognizeIn)로 대신
+   - 모델(일본어, 약 20MB)은 처음 한 번 내려받기 → 그 뒤 오프라인
+   ====================================================================== */
+const MLK=(()=>{
+  const P=()=>NATIVE.DigitalInk,LANG='ja',subs=new Set();
+  let state=P()?'check':'off';   // off(웹) · check · none(모델 없음) · dl(받는 중) · ready · fail
+  const set=s=>{state=s;subs.forEach(f=>{try{f(s);}catch(e){}});};
+  async function check(){if(!P())return set('off');try{const r=await P().status({lang:LANG});set(r&&r.downloaded?'ready':'none');}catch(e){set('fail');}}
+  async function download(){if(!P())throw new Error('앱에서만 받을 수 있어요');if(state==='dl')return;set('dl');
+    try{await P().download({lang:LANG});set('ready');}catch(e){set('none');throw e;}}
+  // strokes: 0~1 좌표 [[x,y,t?],...] / size: 쓰기 칸 한 변(px) → 게임에 있는 한 글자 후보만 순서대로(최대 10개), 못 쓰면 null
+  async function cands(strokes,size){
+    if(state!=='ready'||!strokes||!strokes.length)return null;
+    try{const r=await P().recognize({lang:LANG,width:size,height:size,
+        strokes:strokes.map(st=>st.map(p=>p.length>2?[p[0]*size,p[1]*size,Math.round(p[2])]:[p[0]*size,p[1]*size]))});
+      const out=[];(r&&r.candidates||[]).forEach(x=>{const t=String(x.text||'').trim();if([...t].length===1&&D[t]&&!out.includes(t))out.push(t);});
+      return out;}
+    catch(e){if(e&&e.code==='NO_MODEL')set('none');return null;}}
+  return{check,download,cands,get state(){return state;},ready:()=>state==='ready',on:f=>subs.add(f),off:f=>subs.delete(f)};
+})();
+MLK.check();
+async function mlkGet(){if(MLK.state==='dl')return false;toast('📥 손글씨 인식 모델을 받고 있어요…');
+  try{await MLK.download();toast('✓ 다 받았어요 · 이제 쓴 글자를 더 정확하게 알아봐요');return true;}
+  catch(e){toast('모델을 받지 못했어요 · 인터넷 연결을 확인하고 설정에서 다시 받아 주세요');return false;}}
+// 쓰기 칸 위 안내 한 줄: 앱인데 모델을 아직 안 받았을 때만 · '나중에'를 누르면 앱을 다시 켤 때까지 안 보임
+let mlkLater=false;
+function mlkOffer(anchor){if(MLK.state!=='none'||mlkLater||!anchor)return;
+  const w=document.createElement('div');w.className='mlkOffer';
+  w.innerHTML='<span>🧠 더 정확한 손글씨 인식을 받을까요? <small>약 20MB · 한 번만</small></span><button class="go">받기</button><button class="later">나중에</button>';
+  w.querySelector('.later').onclick=()=>{mlkLater=true;w.remove();};
+  w.querySelector('.go').onclick=async()=>{w.querySelector('.go').disabled=true;w.querySelector('span').textContent='받는 중… 잠시만요';if(await mlkGet())w.remove();else w.querySelector('.go').disabled=false;};
+  anchor.before(w);}
+// ML Kit이 모를 수 있는 글자: 상용한자가 아닌 부품·부수(冃·丶·亻…)와 비상용 글자 258자 → ML Kit 후보에 없으면 기존 획 비교로 판정
+const MLK_WEAK=new Set([...'艹儿冃丶宀攵頁⻌彳阝气广厂豕襾叚夂亥卩丨冂开厶尸聿廴僉鬲夬匕丿奚丂囗瓜隹壴咼匸勹乀冖帚丩艮菫其爰而辰彑弋疒癶滕卯虍亦鼠彔侖龍尞娄坴夌离粦莫毋豸勿宓菐咅辟并甫畐复夆奞弗夋乍彡爿冋巽埶尭疋攸叟尗巛桼卬厓翟襄屰或寅昷甬袁韋幺兪茲匚氐啇亅也冫凵冘乇敝劦蒦乎隺奐睘匃舛禸焚昌沐圭杏李焱吠亘从佰兀兌关吾坐妾孟帛庄朋歹沓羔肋胡朮吅哭喿澡哥禾殳曷咸廿弘隶冓盍亢桀圣竟苟戈廾卦扣亠喬乂尹躬几匀无屮洛酉栗弯曼肓罔苜戍皃戊尃卜溥髟釆潘屏逢孚卉賁巴它吊胥夭朔馭孰戠勺昜彖云敖于禺戉戌酋愈閏壬朿此咨戔冉戎敕仔隼之窄楚允尤荅彭扁赫縣夾昏芒董匈呑']);
+// ML Kit 후보(ml)로 본 '정답 c를 맞게 썼나': 1위면 맞음 · 3위 안이면 획수가 맞고 앞 순위에 헷갈리는 짝(土↔士 등)이 없을 때만
+function mlRankOk(ml,c,n){const i=ml.indexOf(c);if(i===0)return true;if(i<0||i>2||n!==(STROKES[c]||0))return false;
+  return!ml.slice(0,i).some(x=>(LOOK[c]||[]).includes(x));}
+// ML Kit이 모르는 글자(MLK_WEAK)를 기존 방식으로 판정할 때 막는 경우: ML Kit 1위가 훨씬 단순한 글자 (예: 冃를 가로획 하나+점으로 씀 → 一)
+const mlSimpler=(ml,c)=>!!ml.length&&ml[0]!==c&&(STROKES[ml[0]]||0)<(STROKES[c]||0)-1;
+// 정답 글자가 정해진 채점(단어장 써 보기·도면 따라 쓰기): {ok, by:'ml'|'old', ml(후보 또는 null)}
+async function inkJudge(strokes,c,size,oldOk){
+  const ml=await MLK.cands(strokes,size);
+  if(ml){if(mlRankOk(ml,c,strokes.length))return{ok:true,by:'ml',ml};
+    if(!MLK_WEAK.has(c)||mlSimpler(ml,c))return{ok:false,by:'ml',ml};}
+  return{ok:!!oldOk(),by:'old',ml};
+}
 // 아직 없는 한자: 왜 못 쓰는지 안내
 function lockInfo(c){
   const st=cstage(c);
@@ -1063,7 +1121,8 @@ function partSwap(strokes,c){
   const w=ax?['위','아래']:['왼쪽','오른쪽'];
   return`부품 자리가 바뀌었어요 · <span class="hzf">${a}</span> ${w[0]}, <span class="hzf">${b}</span> ${w[1]}`;
 }
-function diagWrite(strokes,c,recOk){
+// ml: ML Kit 후보(있으면). ML Kit이 판정했으면(mlNo=ML Kit이 '아님') 모양은 기존 기준값과 상관없이 틀림으로
+function diagWrite(strokes,c,recOk,ml,mlNo){
   const T=TPL[c];if(!T)return{kind:recOk?'ok':'shape',msgs:[]};
   const P=prepUser(strokes),n=P.abs.length,m=T.abs.length;
   if(n!==m)return{kind:'shape',msgs:[n<m?`획이 ${m-n}개 모자라요`:`획이 ${n-m}개 많아요`]};
@@ -1071,10 +1130,11 @@ function diagWrite(strokes,c,recOk){
   const A=alignFree(P.fit,T.fit),B=alignFree(P.abs,T.abs),useA=A.cost<=B.cost,R=useA?A:B,U=useA?P.fit:P.abs,TT=useA?T.fit:T.abs;
   const per=R.assign.map((j,i)=>{const f=sdist(U[i],TT[j]),r=sdist(U[i],srev(TT[j]));return{i,j,d:Math.min(f,r),rev:f-r>DG_REV};});
   const avg=per.reduce((s,q)=>s+q.d,0)/n,mx=Math.max(...per.map(q=>q.d));
-  if(!recOk&&(avg>DG_AVG||mx>DG_MAX)){
+  if(!recOk&&(mlNo||avg>DG_AVG||mx>DG_MAX)){
     const bad=per.filter(q=>q.d>DG_BAD).sort((a,b)=>b.d-a.d).slice(0,3).map(q=>q.j+1).sort((a,b)=>a-b);
     const msgs=[];if(bad.length)msgs.push(`${bad.join('·')}번 획의 모양이나 위치가 달라요`);
-    const top=recognizeIn(strokes,[...new Set([...S.owned,c])],1)[0];if(top&&top.c!==c&&top.d<0.1)msgs.push(`<span class="hzf">${top.c}</span>처럼 보여요`);
+    if(ml&&ml.length){if(ml[0]!==c)msgs.push(`<span class="hzf">${ml[0]}</span>처럼 보여요`);}
+    else{const top=recognizeIn(strokes,[...new Set([...S.owned,c])],1)[0];if(top&&top.c!==c&&top.d<0.1)msgs.push(`<span class="hzf">${top.c}</span>처럼 보여요`);}
     if(!msgs.length)msgs.push('전체 모양이 정답과 달라요');
     return{kind:'shape',msgs};}
   const msgs=[],k=R.assign.findIndex((j,i)=>j!==i);
@@ -1106,11 +1166,14 @@ function openWriter(){
     <div class="bpQ bookS" id="bpQ" hidden><span class="qi">🔍</span><input id="bpQIn" type="search" placeholder="한자 · 뜻 · 음 · ひらがな로 찾기" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="qx" aria-label="지우기">✕</button></div>
     <div class="bpgrid" id="bpGrid"></div>
   </div>`);
+  mlkOffer(d.querySelector('.padwrap'));
   const cv=d.querySelector('#pad'),SZ=Math.min(window.innerWidth-60,280),dpr=window.devicePixelRatio||1;
   cv.style.width=cv.style.height=SZ+'px';cv.width=cv.height=Math.round(SZ*dpr);
   d.querySelector('.padwrap').style.setProperty('--pad',SZ+'px');
   const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
-  let strokes=[],guide=null,recT,lastRes=[],allRes=[],lockSet=new Set(),lockTop=null,okChar=null;
+  let strokes=[],guide=null,recT,lastRes=[],allRes=[],lockSet=new Set(),lockTop=null,okChar=null,mlRes=null,updGen=0;   // mlRes = ML Kit 후보(앱에서만)
+  // 추천을 믿을 만한가: ML Kit이면 1위가 가진 한자일 때, 아니면 기존 기준(confident)
+  const isConf=()=>mlRes?!!mlRes.length&&S.owned.includes(mlRes[0]):confident(lastRes,strokes.length);
   const OK_D=0.085,OK_GAP=0.012;   // '잘 쓴 글씨' 기준: 점수 0.085 이하 + 2등과 차이
   const sc=d.querySelector('#scount'),grid=d.querySelector('#bpGrid'),status=d.querySelector('#wStatus');
   function countStrokes(){const n=strokes.length;sc.textContent=`${n}획`+(guide&&STROKES[guide]?` / ${STROKES[guide]}획`:'');sc.classList.toggle('zero',!n);
@@ -1147,7 +1210,9 @@ function openWriter(){
     if(guide)return[guide,...baseOrder().filter(c=>c!==guide)];
     if(!strokes.length)return baseOrder();
     // 쓴 모양과 비슷한 순서: 가진 한자 + 비슷한 상위권 중 아직 없는 한자(빨간색)
-    const top=allRes.filter(r=>S.owned.includes(r.c)||lockSet.has(r.c)).map(r=>r.c),n=strokes.length;
+    const own=c=>S.owned.includes(c),n=strokes.length;
+    const top=mlRes?[...mlRes.filter(own),...allRes.map(r=>r.c).filter(c=>own(c)&&!mlRes.includes(c))]   // ML Kit 후보 먼저, 나머지는 기존 획 비교 순서
+      :allRes.filter(r=>own(r.c)||lockSet.has(r.c)).map(r=>r.c);
     const rest=baseOrder().filter(c=>!top.includes(c)).sort((a,b)=>Math.abs((STROKES[a]||0)-n)-Math.abs((STROKES[b]||0)-n));
     return[...top,...rest];
   }
@@ -1175,7 +1240,7 @@ function openWriter(){
   function renderGrid(){
     const sr=bpQ.trim()?bookSearch(bpQ):null,ord=Object.keys(D);
     const list=sr?[...sr.hits.keys()].filter(c=>S.owned.includes(c)).sort((a,b)=>sr.hits.get(a)-sr.hits.get(b)||cstage(a)-cstage(b)||ord.indexOf(a)-ord.indexOf(b)):order();
-    const rec=!sr&&!guide&&strokes.length&&!lockTop&&confident(lastRes,strokes.length)?list[0]:null;
+    const rec=!sr&&!guide&&strokes.length&&!lockTop&&isConf()?list[0]:null;
     const cardH=c=>{const lk=lockSet.has(c);
       return`<button class="bpc ${lk?'lock':''} ${c===guide?'sel':''} ${c===rec?'rec':''} ${c===okChar?'ok':''}" data-c="${c}"><span class="n">${STROKES[c]||''}</span><span class="g">${c}</span><span class="k">${lk?lockShort(c):ko(c)}</span></button>`;};
     const flat=sr||guide||strokes.length,fold=S.bpFold||(S.bpFold={});
@@ -1206,7 +1271,21 @@ function openWriter(){
     });
   }
   // 획수가 같고 모양도 맞으면 그 도면을 '잘 쓴 글씨'로 판정
+  // ML Kit이 있으면(mlRes): 무슨 글자인지는 ML Kit 후보로 · ML Kit이 모르는 부품 글자(MLK_WEAK)는 기존 획 비교로
   function judge(){
+    if(!strokes.length)return null;
+    const n=strokes.length;
+    if(mlRes){
+      if(guide){if(n!==(STROKES[guide]||0))return null;if(mlRankOk(mlRes,guide,n))return guide;
+        return MLK_WEAK.has(guide)&&!mlSimpler(mlRes,guide)&&judgeOld()===guide?guide:null;}
+      const t=mlRes[0];
+      if(t&&S.owned.includes(t)&&n===(STROKES[t]||0))return t;
+      const o=judgeOld();   // ML Kit 후보에 없는 부품 글자(冃·丶 등)를 쓴 경우만 기존 방식으로
+      return o&&MLK_WEAK.has(o)&&!mlRes.includes(o)&&!mlSimpler(mlRes,o)?o:null;
+    }
+    return judgeOld();
+  }
+  function judgeOld(){
     if(!strokes.length)return null;
     if(guide){const r=recognize(strokes)[0];return strokes.length===(STROKES[guide]||0)&&r&&r.c===guide&&r.d<=OK_D+0.02?guide:null;}
     const t=lastRes[0];if(!t)return null;
@@ -1227,15 +1306,23 @@ function openWriter(){
       lockTop=t.c;okChar=null;renderGrid();
       status.innerHTML=`<span class="ph lockMsg">🔒 <b class="hzf">${t.c}</b> ${ko(t.c)}</span><div class="fb">${lockInfo(t.c)}</div>`;};
     setTimeout(step,300);}
-  function update(){
+  async function update(){
+    const my=++updGen;
+    // ML Kit(앱에서만): 쓴 획 전체를 넘겨 후보를 받음. 그동안 또 썼으면(my≠updGen) 이 결과는 버림
+    const ml=strokes.length?await MLK.cands(strokes,SZ):null;
+    if(my!==updGen||!d.isConnected)return;
+    mlRes=ml;
     okChar=null;lockSet=new Set();lockTop=null;
     if(!guide&&strokes.length){
       allRes=recognizeIn(strokes,S.owned,30);   // 획마다는 가진 한자만 비교(빠름) · 2,394자 전체 비교가 버벅임의 원인이었음
       lastRes=allRes;
       if(lastRes.length<5)lastRes=recognize(strokes);
-      lockScan();   // 아직 없는 한자인지는 손을 멈춘 뒤에 나눠서 천천히 확인
+      if(!mlRes)lockScan();   // 아직 없는 한자인지는 손을 멈춘 뒤에 나눠서 천천히 확인 (ML Kit이면 아래에서 바로)
+      else lockGen++;
     }else{allRes=[];lockGen++;}
     okChar=judge();
+    // ML Kit 1위가 아직 없는 한자(획수 ±1)면 🔒 안내
+    if(mlRes&&!guide&&!okChar&&mlRes[0]&&!S.owned.includes(mlRes[0])&&TPL[mlRes[0]]&&Math.abs((STROKES[mlRes[0]]||0)-strokes.length)<=1)lockTop=mlRes[0];
     renderGrid();
     if(!guide&&lockTop){
       const c=lockTop;
@@ -1249,12 +1336,19 @@ function openWriter(){
     }
     if(guide){
       const n=STROKES[guide]||0;
-      if(strokes.length>=n&&strokes.length){const fb=strokeFeedback(strokes,guide);
-        status.innerHTML=`<span class="ph">모양이 조금 달라요 · 지우고 다시 써 보세요</span>`+(fb?`<div class="fb">${fb}</div>`:'');}
+      if(strokes.length>=n&&strokes.length){const fb=strokeFeedback(strokes,guide),look=mlRes&&mlRes[0]&&mlRes[0]!==guide?mlRes[0]:'';
+        status.innerHTML=`<span class="ph">모양이 조금 달라요 · 지우고 다시 써 보세요</span>`+(look?`<div class="fb"><span class="hzf">${look}</span>처럼 보여요</div>`:'')+(fb?`<div class="fb">${fb}</div>`:'');}
       else status.innerHTML=`<span class="ph">밑그림을 따라 써 보세요 · ${strokes.length}/${n}획</span>`;
       return;
     }
     if(!strokes.length){status.innerHTML='<span class="ph">한자를 쓰거나, 아래 도면을 골라 밑그림을 까세요</span>';return;}
+    if(mlRes){   // ML Kit: 1위가 가진 한자면 '혹시?', 아니면 후보 중 가진 한자를 보여 줌
+      const own=mlRes.filter(c=>S.owned.includes(c));
+      if(!own.length){status.innerHTML='<span class="ph">아직 비슷한 도면이 없어요 · 계속 쓰거나 도면을 골라 보세요</span>';return;}
+      if(own[0]!==mlRes[0]){status.innerHTML=`<span class="ph">계속 써 보세요 · 지금은 <b class="hzf" style="color:var(--ink)">${own.slice(0,4).join(' ')}</b> 중 하나 같아요</span>`;return;}
+      const fb=strokeFeedback(strokes,own[0]);
+      status.innerHTML=`<span class="ph">혹시 <b class="hzf" style="font-size:17px;color:var(--ink)">${own[0]}</b> ${ko(own[0])}? 도면을 탭해 따라 써 보세요</span>`+(fb?`<div class="fb">${own[0]}: ${fb}</div>`:'');
+      return;}
     const top=lastRes[0]&&lastRes[0].c;if(!top){status.innerHTML='<span class="ph">비슷한 도면이 없어요 · 계속 써 보세요</span>';return;}
     if(!confident(lastRes,strokes.length)){
       status.innerHTML=lastRes[0].d>0.15?'<span class="ph">아직 비슷한 도면이 없어요 · 계속 쓰거나 도면을 골라 보세요</span>'
@@ -1265,7 +1359,7 @@ function openWriter(){
   function pick(c){closeDlg();addTile(c);haptic('MEDIUM');toast(`<span class="hzf">${c}</span> ${ko(c)} · ${furi(c)} 을(를) 꺼냈어요`);}
   // 손가락마다 따로 획을 기록 (두 손가락이 닿아도 선이 서로 이어지지 않게)
   const clamp01=v=>Math.max(0,Math.min(1,v));
-  const pt=e=>{const r=cv.getBoundingClientRect();return[clamp01((e.clientX-r.left)/r.width),clamp01((e.clientY-r.top)/r.height)];};
+  const pt=e=>{const r=cv.getBoundingClientRect();return[clamp01((e.clientX-r.left)/r.width),clamp01((e.clientY-r.top)/r.height),Date.now()];};   // 세 번째 = 시각(ms, ML Kit용)
   const live=new Map();
   const EDGE=0.06;   // 칸 가장자리에서 시작한 터치는 폰을 쥔 손가락으로 보고 무시
   cv.addEventListener('pointerdown',e=>{
@@ -1735,6 +1829,10 @@ const AI=(()=>{
         <div class="wbtns" style="justify-content:flex-start;margin-top:8px"><button class="wbtn" id="obReplay">처음 안내 다시 보기</button><a class="wbtn" id="mailBtn" href="mailto:jinsic237@gmail.com?subject=%5B%ED%95%9C%EC%9E%90%20%ED%95%A9%EC%84%B1%5D%20%EB%AC%B8%EC%9D%98" target="_blank" rel="noopener" style="text-decoration:none">✉️ 문의하기</a></div>
         <p style="margin:8px 0 0;font-size:12.5px;color:var(--ink2)">문의·오류 제보: <span style="user-select:all;color:var(--ink)">jinsic237@gmail.com</span></p>
       </section>
+      ${MLK.state==='off'?'':`<section class="sec" style="margin-top:14px"><b>🧠 손글씨 인식 모델</b>
+        <p style="margin:6px 0 8px;font-size:12.5px;color:var(--ink2)">구글 손글씨 인식(일본어)을 받으면 쓴 글자를 훨씬 정확하게 알아봐요. 처음 한 번 약 20MB를 받고, 그 뒤엔 인터넷 없이 돼요. 와이파이에서 받는 걸 권해요.</p>
+        <div class="wbtns" style="justify-content:flex-start"><button class="wbtn" id="mlkBtn"></button></div>
+      </section>`}
       <section class="sec" style="margin-top:14px"><b>✍️ 손글씨 기록</b>
         <p style="margin:6px 0 8px;font-size:12.5px;color:var(--ink2)">단어장 '써 보기'에서 쓴 글씨 ${INK.all().length}개가 이 폰에만 저장돼 있어요. 파일로 보내 주시면 채점을 더 정확하게 고치는 데 써요.</p>
         <div class="wbtns" style="justify-content:flex-start"><button class="wbtn" id="inkExp">기록 내보내기</button></div>
@@ -1743,6 +1841,11 @@ const AI=(()=>{
     el.classList.add('on');
     const q=s=>el.querySelector(s),msg=t=>{q('#authMsg').innerHTML=t;};
     q('#inkExp').onclick=()=>INK.exp();
+    const mb=q('#mlkBtn');if(mb){
+      const paint=s=>{if(!mb.isConnected)return MLK.off(paint);mb.disabled=s==='dl'||s==='ready'||s==='check';
+        mb.textContent={check:'확인 중…',none:'📥 인식 모델 받기 (약 20MB)',dl:'받는 중… 잠시만요',ready:'✓ 받았어요 · 정확한 인식을 쓰고 있어요',fail:'다시 확인하기'}[s]||s;};
+      MLK.on(paint);paint(MLK.state);
+      mb.onclick=()=>MLK.state==='fail'?MLK.check():mlkGet();}
     q('.xbtn').onclick=()=>el.classList.remove('on');
     q('#obReplay').onclick=()=>{el.classList.remove('on');OB.start(true);};
     q('#mateTg').onchange=e=>{MATE.on=e.target.checked;try{localStorage.setItem('hm_mate',MATE.on?'1':'0');}catch(_){}
