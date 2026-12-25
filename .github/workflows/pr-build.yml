@@ -39,6 +39,7 @@ jobs:
         run: |
           [ -d android ] || npx cap add android
           npx cap sync android
+          node scripts/patch-android.mjs
 
       - name: 시험용 앱 ID·이름으로 바꾸기
         run: |

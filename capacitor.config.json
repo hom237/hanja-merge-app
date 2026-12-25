@@ -3,9 +3,13 @@
   "appName": "한자 합성",
   "webDir": "www",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
   },
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
-  }
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "backgroundColor": "#f4ecdc"
 }

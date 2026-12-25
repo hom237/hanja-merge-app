@@ -52,6 +52,7 @@ jobs:
         run: |
           [ -d android ] || npx cap add android
           npx cap sync android
+          node scripts/patch-android.mjs
 
       - name: 앱 버전 넣기
         run: |
