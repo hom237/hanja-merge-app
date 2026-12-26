@@ -178,7 +178,7 @@ internal fun WriteMode(d: HanjaData, n: Note, vm: NotesViewModel, onList: () -> 
                         judging = true
                         scope.launch {
                             val ml = vm.recognizer.cands(pts, pad.sizePx.takeIf { it > 0 } ?: 600f) { d[it] != null }
-                            val owned = n.cs   // 옛 방식 후보 = 이 단어장 글자 (합성 보드가 생기면 웹처럼 '가진 한자'로)
+                            val owned = vm.game.s.value?.owned ?: n.cs   // 옛 방식 후보 = 가진 한자 (웹과 같음)
                             val (j, g) = withContext(Dispatchers.Default) {
                                 val j = mm.judge(st, c, ml, owned)
                                 j to mm.diagWrite(st, c, j.ok, j.ml, j.by == "ml" && !j.ok, owned)

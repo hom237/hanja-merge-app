@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 class NotesViewModel(app: Application) : AndroidViewModel(app) {
     private val happ = app as HanjaApp
     val store: NoteStore = happ.notes
+    val game = happ.game
     val data: StateFlow<HanjaData?> = happ.repo.data
     val notes = store.notes
     val srs = store.srs

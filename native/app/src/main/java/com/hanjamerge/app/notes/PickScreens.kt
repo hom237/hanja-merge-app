@@ -102,9 +102,9 @@ fun NotesListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> U
     }
 }
 
-/** 가진 한자 순서: 단계 → 부수 카드 먼저 → 도감 순서 (웹 selPane). 2단계엔 게임 진행이 없어 도감 전체 */
-fun ownedSorted(d: HanjaData): List<String> =
-    d.chars.sortedWith(compareBy({ it.stage }, { if (it.base) 0 else 1 }, { d.order[it.c] ?: 0 })).map { it.c }
+/** 가진 한자 순서: 단계 → 부수 카드 먼저 → 도감 순서 (웹 selPane). 합성 보드에서 모은 글자만 */
+fun ownedSorted(d: HanjaData, owned: Collection<String>): List<String> =
+    owned.toHashSet().let { o -> d.chars.filter { it.c in o } }.sortedWith(compareBy({ it.stage }, { if (it.base) 0 else 1 }, { d.order[it.c] ?: 0 })).map { it.c }
 
 /** 한자 고르기 칸: 검색 + 5칸 격자 (웹 selPane). sel 은 바깥에서 들고 있음 */
 @Composable
@@ -156,7 +156,8 @@ fun NewNoteScreen(pre: String?, onBack: () -> Unit, onMade: (Note) -> Unit, vm: 
     val data by vm.data.collectAsStateWithLifecycle()
     val toast = rememberToast()
     val d = data ?: return
-    val all = remember(d) { ownedSorted(d) }
+    val gs by vm.game.s.collectAsStateWithLifecycle()
+    val all = remember(d, gs?.owned) { ownedSorted(d, gs?.owned ?: emptyList()) }
     val sel = remember { mutableStateListOf<String>().apply { if (pre != null) add(pre) } }
     var name by rememberSaveable { mutableStateOf("") }
     var need by remember { mutableStateOf(false) }
@@ -192,7 +193,8 @@ fun PickCharsScreen(id: String, onDone: () -> Unit, vm: NotesViewModel = viewMod
     val toast = rememberToast()
     val d = data ?: return
     val n = notes?.firstOrNull { it.id == id } ?: return
-    val all = remember(d) { ownedSorted(d) }
+    val gs by vm.game.s.collectAsStateWithLifecycle()
+    val all = remember(d, gs?.owned) { ownedSorted(d, gs?.owned ?: emptyList()) }
     val sel = remember(id) { mutableStateListOf<String>().apply { addAll(n.cs) } }
     val done = {
         val cs = n.cs.filter { it in sel } + all.filter { it in sel && it !in n.cs }

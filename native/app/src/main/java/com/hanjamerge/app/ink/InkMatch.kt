@@ -34,6 +34,8 @@ class InkMatch(private val data: HanjaData, kv: Map<String, KvEntry>) {
     /** 획수 (웹 STROKES: KanjiVG 획 수, 없으면 0) */
     fun strokes(c: String): Int = tpl[c]?.abs?.size ?: 0
     fun has(c: String) = tpl.containsKey(c)
+    /** 획 데이터가 있는 글자 전부 */
+    val chars: Set<String> get() = tpl.keys
 
     data class Cand(val c: String, val d: Double)
 
@@ -251,6 +253,21 @@ class InkMatch(private val data: HanjaData, kv: Map<String, KvEntry>) {
         val rv = per.filter { it.rev }.map { it.j + 1 }.sorted()
         if (rv.isNotEmpty()) msgs += "${rv.take(3).joinToString("·")}번 획을 반대 방향으로 그었어요"
         return Diag(if (msgs.isEmpty()) "ok" else "order", msgs)
+    }
+
+    /** 한자 쓰기 칸 아래 짧은 피드백 (웹 strokeFeedback): 획순·방향만 */
+    fun strokeFeedback(strokes: List<Stroke>, c: String): String {
+        val T = tpl[c] ?: return ""
+        if (T.abs.size != strokes.size) return ""
+        val P = prepUser(strokes)
+        val A = alignFree(P.fit, T.fit); val B = alignFree(P.abs, T.abs)
+        val useA = A.cost <= B.cost; val R = if (useA) A else B; val U = if (useA) P.fit else P.abs; val TT = if (useA) T.fit else T.abs
+        val rev = ArrayList<Int>()
+        R.assign.forEachIndexed { i, j -> if (scost(U[i], TT[j]).rev) rev.add(j + 1) }
+        val msgs = ArrayList<String>()
+        if (R.inv > 0) msgs += "획순이 조금 달라요"
+        if (rev.isNotEmpty()) msgs += "${rev.take(3).joinToString("·")}번째 획 방향이 반대예요"
+        return msgs.joinToString(" · ")
     }
 
     /** ML Kit 후보로 본 '정답 c를 맞게 썼나': 1위면 맞음 · 3위 안이면 획수가 맞고 앞 순위에 헷갈리는 짝이 없을 때만 */
