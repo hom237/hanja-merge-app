@@ -2,7 +2,13 @@
 
 `docs/네이티브전환.md`의 계획대로 웹 앱(`web/` + Capacitor)을 다시 만드는 곳이에요. 기능과 규칙은 웹 앱이 기준이에요.
 
-## 지금 단계: 1단계 (뼈대 + 데이터 + 도감)
+## 지금 단계: 2단계 (단어장)
+- 단어장: 여러 개 만들기(이름 + 가진 한자 고르기), 상세 위 📒로 담기/빼기(저장 위치 시트), 목록(잘 모르는 글자가 위로·꼬리표·기억 막대)
+- 🃏 맞히기: 간격 반복(웹 `srNext`와 같은 계산 — 1분·10분 학습 단계, 다시/어려움/괜찮음/쉬움, 하루 새 글자, 새벽 4시 하루 경계), 다 보면 약한 글자 연습
+- ⚙️ 설정: 학습률(4색 막대), 이름, 하루 새 글자, 한자 빼기(탭 / 꾹 눌러 끌기로 여러 개), 삭제
+- 저장: Room(`hanja.db` — 단어장·학습 기록·하루 새 글자 수). ✍️ 써 보기는 3단계
+
+## 1단계 (뼈대 + 데이터 + 도감)
 - 도감: 단계별 / 부수별(접기 기억), 검색(한자·훈음·초성·가나, 웹 `bookSearch`와 결과 같음)
 - 상세: 종류, 훈음·음독·훈독, 예시 단어, 합성식(재료를 누르면 그 글자로), 획순 애니메이션(뜻·소리 색), 해설, 이 글자가 들어가는 합성 한자
 - 게임 진행(가진 한자)은 아직 없어서 도감은 모든 글자를 펼쳐 보여 줘요 (합성 보드는 4단계)
@@ -14,10 +20,12 @@
 | `…/data/` | `Models`(글자·단계·부수 묶음·획) · `HanjaParser`(JSON 읽기) · `HanjaRepository`(assets에서 한 번 읽어 둠) |
 | `…/book/` | `BookScreen`·`BookViewModel`·`BookPrefs`(DataStore) · `BookSearch`(검색, 안드로이드 없이 테스트됨) |
 | `…/detail/` | `DetailScreen` · `StrokeOrder`(획순 그림, 웹 `kvFigure` 색 규칙) |
-| `…/ui/` | `theme/Theme.kt`(게임 색·글꼴) · `components/HanjaCard.kt` |
+| `…/srs/` | `Srs`(간격 반복 계산, 안드로이드 없이 테스트됨 — 웹과 무작위 7,500단계 같음) |
+| `…/notes/` | `NoteDb`(Room) · `NoteStore`(메모리 + Room 쓰기) · `NotesViewModel` · 화면: `PickScreens`(고르기·새 단어장·더 담기) · `NoteScreen`(목록·맞히기) · `SettingsScreens`(설정·한자 빼기) · `SaveSheet`(상세의 📒) |
+| `…/ui/` | `theme/Theme.kt`(게임 색·글꼴) · `components/HanjaCard.kt` · `components/Common.kt`(위 줄·버튼·입력 칸) |
 | `app/src/main/res/font/` | Noto Serif JP 500·900을 필요한 글자만 잘라 넣음 (`scripts/native-font.py`, 라이선스 `licenses/`) |
 | `app/src/main/assets/data/` | **저장소에 없음** — 빌드 때 `node scripts/native-data.mjs`가 `web/data`에서 만듦 |
-| `app/src/test/` | JVM 단위 테스트 (검색) |
+| `app/src/test/` | JVM 단위 테스트 (검색·간격 반복) |
 
 ## 빌드
 ```bash

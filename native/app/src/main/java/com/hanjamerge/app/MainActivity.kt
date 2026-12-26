@@ -17,6 +17,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hanjamerge.app.book.BookScreen
 import com.hanjamerge.app.detail.DetailScreen
+import com.hanjamerge.app.notes.EditCharsScreen
+import com.hanjamerge.app.notes.NewNoteScreen
+import com.hanjamerge.app.notes.NoteScreen
+import com.hanjamerge.app.notes.NoteSettingsScreen
+import com.hanjamerge.app.notes.NotesListScreen
+import com.hanjamerge.app.notes.PickCharsScreen
 import com.hanjamerge.app.ui.theme.HanjaTheme
 import com.hanjamerge.app.ui.theme.Hz
 
@@ -35,7 +41,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** 화면 이동: 도감 → 상세 (상세에서 재료·합성 한자를 누르면 상세가 겹겹이 쌓이고, 뒤로가기로 하나씩 돌아감) */
+/** 화면 이동: 도감 → 상세 (상세에서 재료·합성 한자를 누르면 상세가 겹겹이 쌓이고, 뒤로가기로 하나씩 돌아감) · 도감 → 단어장 */
 @Composable
 private fun AppNav(repo: com.hanjamerge.app.data.HanjaRepository) {
     val nav = rememberNavController()
@@ -48,10 +54,59 @@ private fun AppNav(repo: com.hanjamerge.app.data.HanjaRepository) {
         popEnterTransition = { slideInHorizontally { -it / 4 } },
         popExitTransition = { slideOutHorizontally { it } },
     ) {
-        composable("book") { BookScreen(onOpen = open) }
+        composable("book") { BookScreen(onOpen = open, onNotes = { nav.navigate("notes") }) }
         composable("detail/{c}", arguments = listOf(navArgument("c") { type = NavType.StringType })) { e ->
             val c = Uri.decode(e.arguments?.getString("c").orEmpty())
-            DetailScreen(c = c, repo = repo, onOpen = open, onBack = { nav.popBackStack() })
+            DetailScreen(
+                c = c, repo = repo, onOpen = open, onBack = { nav.popBackStack() },
+                onNewNote = { ch -> nav.navigate("notes/new?pre=${Uri.encode(ch)}") },
+            )
+        }
+
+        // ── 단어장: 고르기 → 단어장 하나(목록·맞히기) → 설정 / 더 담기 / 한자 빼기 ──
+        composable("notes") {
+            NotesListScreen(
+                onBack = { nav.popBackStack() },
+                onOpen = { id -> nav.navigate("note/$id") },
+                onNew = { nav.navigate("notes/new") },
+            )
+        }
+        composable("notes/new?pre={pre}", arguments = listOf(navArgument("pre") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
+            val pre = e.arguments?.getString("pre")?.let(Uri::decode)
+            NewNoteScreen(
+                pre = pre,
+                onBack = { nav.popBackStack() },
+                onMade = { n ->
+                    // 상세에서 왔으면 상세로 돌아가고, 단어장 고르기에서 왔으면 새 단어장 목록으로
+                    if (pre != null) nav.popBackStack()
+                    else nav.navigate("note/${n.id}") { popUpTo("notes") }
+                },
+            )
+        }
+        composable("note/{id}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            NoteScreen(
+                id = id,
+                onBack = { nav.popBackStack() },
+                onOpenChar = open,
+                onSettings = { nav.navigate("note/$id/settings") },
+                onPick = { nav.navigate("note/$id/pick") },
+            )
+        }
+        composable("note/{id}/pick") { e ->
+            PickCharsScreen(e.arguments?.getString("id").orEmpty(), onDone = { nav.popBackStack() })
+        }
+        composable("note/{id}/settings") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            NoteSettingsScreen(
+                id = id,
+                onBack = { nav.popBackStack() },
+                onEdit = { nav.navigate("note/$id/edit") { popUpTo("note/{id}") } },
+                onDeleted = { nav.popBackStack("notes", inclusive = false) },
+            )
+        }
+        composable("note/{id}/edit") { e ->
+            EditCharsScreen(e.arguments?.getString("id").orEmpty(), onDone = { nav.popBackStack() })
         }
     }
 }
