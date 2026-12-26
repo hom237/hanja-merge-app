@@ -63,7 +63,7 @@ import com.hanjamerge.app.ui.theme.Hz
 
 /** 도감: 단계별 / 부수별 / 검색. 1단계에선 게임 진행이 없어서 모든 글자를 펼쳐 보여 줌 */
 @Composable
-fun BookScreen(onOpen: (String) -> Unit, vm: BookViewModel = viewModel()) {
+fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, vm: BookViewModel = viewModel()) {
     val data by vm.data.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
@@ -80,13 +80,20 @@ fun BookScreen(onOpen: (String) -> Unit, vm: BookViewModel = viewModel()) {
             .imePadding()
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
-            Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontFamily = HanjaFont, fontWeight = FontWeight.Black)) { append("図") }
-                    append(" 한자 도감")
-                },
-                fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Hz.Ink,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontFamily = HanjaFont, fontWeight = FontWeight.Black)) { append("図") }
+                        append(" 한자 도감")
+                    },
+                    fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Hz.Ink, modifier = Modifier.weight(1f),
+                )
+                // 📒 나만의 단어장
+                Text(
+                    "📒 단어장", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Hz.Ink,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Hz.SortBg).clickable(onClick = onNotes).padding(horizontal = 12.dp, vertical = 7.dp),
+                )
+            }
             Spacer(Modifier.size(10.dp))
             SearchBox(query, vm::setQuery)
             if (query.isBlank()) {

@@ -27,6 +27,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanjamerge.app.data.HanjaChar
 import com.hanjamerge.app.data.HanjaData
 import com.hanjamerge.app.data.HanjaRepository
+import com.hanjamerge.app.notes.SaveButton
+import com.hanjamerge.app.notes.SaveSheet
 import com.hanjamerge.app.ui.components.hzStyle
 import com.hanjamerge.app.ui.theme.HanjaFont
 import com.hanjamerge.app.ui.theme.Hz
@@ -77,12 +82,13 @@ fun kunShow(k: String): AnnotatedString = buildAnnotatedString {
 /** 도감 상세: 종류·훈음·읽기·예시 단어·합성식·획순·해설·이 글자가 들어가는 합성 한자 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onBack: () -> Unit) {
+fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onBack: () -> Unit, onNewNote: (String) -> Unit = {}) {
     val data by repo.data.collectAsStateWithLifecycle()
     val kv by repo.kv.collectAsStateWithLifecycle()
     val d = data ?: return
     val x = d[c] ?: run { NotFound(c, onBack); return }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var saving by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(Hz.Paper).statusBarsPadding()) {
         // 위: 뒤로
@@ -90,7 +96,11 @@ fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onB
             Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 Text("‹", fontSize = 30.sp, color = Hz.Ink)
             }
+            Spacer(Modifier.weight(1f))
+            SaveButton(c, onClick = { saving = true })   // 📒 단어장에 담기
+            Spacer(Modifier.width(8.dp))
         }
+        if (saving) SaveSheet(c, x.ko, onDismiss = { saving = false }, onNew = { onNewNote(c) })
         Column(
             Modifier
                 .fillMaxSize()
