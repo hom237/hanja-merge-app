@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppNav(repo: com.hanjamerge.app.data.HanjaRepository) {
     val nav = rememberNavController()
+    val game = (androidx.compose.ui.platform.LocalContext.current.applicationContext as HanjaApp).game
     val open: (String) -> Unit = { c -> nav.navigate("detail/${Uri.encode(c)}") }
     NavHost(
         navController = nav,
@@ -76,7 +77,7 @@ private fun AppNav(repo: com.hanjamerge.app.data.HanjaRepository) {
                 c = c, repo = repo, onOpen = open, onBack = { nav.popBackStack() },
                 onNewNote = { ch -> nav.navigate("notes/new?pre=${Uri.encode(ch)}") },
                 mode = e.arguments?.getString("m") ?: "book",
-                onOut = { ch -> app.game.requestAdd(ch); nav.popBackStack("board", inclusive = false) },
+                onOut = { ch -> game.requestAdd(ch); nav.popBackStack("board", inclusive = false) },
             )
         }
 
