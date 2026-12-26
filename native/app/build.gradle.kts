@@ -15,7 +15,8 @@ android {
         applicationId = "com.hanjamerge.app.native"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        // 릴리스 워크플로가 -PversionCode=<횟수> 로 넘김 (PR 빌드·로컬은 1)
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = "0.2.0-native"
     }
 

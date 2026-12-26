@@ -43,7 +43,7 @@ jobs:
           echo "code=$CODE" >> $GITHUB_OUTPUT
           echo "tag=v$NAME-b$CODE" >> $GITHUB_OUTPUT
           echo "apk=hanja-merge-$NAME-b$CODE.apk" >> $GITHUB_OUTPUT
-          echo "prev=$(git describe --tags --abbrev=0 2>/dev/null || true)" >> $GITHUB_OUTPUT
+          echo "prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)" >> $GITHUB_OUTPUT
 
       - name: 웹 파일 준비 (게임 + 업데이트 확인)
         run: node scripts/prepare-web.mjs

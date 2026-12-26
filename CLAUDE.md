@@ -20,7 +20,7 @@
 - `scripts/prepare-web.mjs` — web/ 폴더 전체 → www/ 복사(.md 빼고) + native.js·updater.js 붙임
 - `.github/workflows/release-apk.yml` — main에 `web/**`·`app/**`·`plugins/**`·설정이 푸시되면 APK 빌드 → 서명 → Releases 게시
 - `.github/workflows/pr-build.yml` — PR마다 디버그 APK 빌드(컴파일 확인) → Actions 실행 화면 Artifacts에 시험용 APK. 앱 ID `com.hanjamerge.app.test`·이름 '한자 합성 (시험)'이라 원래 앱과 따로 깔림(기록도 따로)
-- `native/` — **네이티브 앱(Kotlin + Compose, 전환 중)**. 지도·빌드는 `native/README.md`. 데이터는 `scripts/native-data.mjs`가 web/data → `native/app/src/main/assets/data/*.json`(빌드 때 생성, 저장소에 없음). 글꼴은 `scripts/native-font.py`로 자른 Noto Serif JP. PR 빌드 `.github/workflows/native-pr.yml`(단위 테스트 + 시험 APK, 앱 ID `com.hanjamerge.app.native`)
+- `native/` — **네이티브 앱(Kotlin + Compose, 전환 중)**. 지도·빌드는 `native/README.md`. 데이터는 `scripts/native-data.mjs`가 web/data → `native/app/src/main/assets/data/*.json`(빌드 때 생성, 저장소에 없음). 글꼴은 `scripts/native-font.py`로 자른 Noto Serif JP. PR 빌드 `.github/workflows/native-pr.yml`(단위 테스트 + 시험 APK, 앱 ID `com.hanjamerge.app.native`) · main에 합치면 `native-release.yml`이 서명 APK를 Releases 시험판(태그 `native-v…`, latest 아님)으로 올림. 웹 릴리스는 `v*` 태그만 봄
 - Capacitor 7, appId `com.hanjamerge.app`(바꾸지 말 것), `android/` 폴더는 빌드 때마다 새로 만들어서 저장소에 없음
 
 ## web/game.js 지도 (줄 번호는 대략, 바뀔 수 있음)

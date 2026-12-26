@@ -1,0 +1,104 @@
+# 한자 합성 네이티브(Kotlin/Compose) — main에 합쳐지면 서명한 APK를 GitHub Releases에 '시험판(pre-release)'으로 올림
+# · native/ 나 데이터·변환 스크립트가 바뀌어 main에 푸시되면 자동 (Actions 탭에서 손으로도 실행 가능)
+# · 태그 native-v<버전>-b<횟수>. 시험판이라 지금 앱 업데이트 확인(releases/latest)에는 안 잡힘
+# · 서명은 지금 앱과 같은 키(Secrets). 앱 ID com.hanjamerge.app.native 라 지금 앱과 따로 깔림
+# · versionCode = 이 워크플로가 돈 횟수 → 다음 빌드를 그냥 덮어 깔 수 있음
+name: 네이티브 릴리스
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', 'web/data/**', 'scripts/native-*', '.github/workflows/native-release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 이전 네이티브 릴리스부터 커밋 메시지를 모으려고
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: 버전 정하기
+        id: ver
+        run: |
+          NAME=$(grep -oP 'versionName = "\K[^"]+' native/app/build.gradle.kts)
+          CODE=${{ github.run_number }}
+          echo "name=$NAME" >> $GITHUB_OUTPUT
+          echo "code=$CODE" >> $GITHUB_OUTPUT
+          echo "tag=native-v$NAME-b$CODE" >> $GITHUB_OUTPUT
+          echo "apk=hanja-native-$NAME-b$CODE.apk" >> $GITHUB_OUTPUT
+          echo "prev=$(git describe --tags --abbrev=0 --match 'native-*' 2>/dev/null || true)" >> $GITHUB_OUTPUT
+
+      - name: 데이터 변환 (web/data → native/app/src/main/assets/data)
+        run: node scripts/native-data.mjs
+
+      - name: 단위 테스트
+        working-directory: native
+        run: gradle testReleaseUnitTest --no-daemon
+
+      - name: 릴리스 빌드
+        working-directory: native
+        run: gradle assembleRelease --no-daemon -PversionCode=${{ steps.ver.outputs.code }}
+
+      - name: 서명
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          IN=native/app/build/outputs/apk/release/app-release-unsigned.apk
+          $BT/zipalign -p -f 4 "$IN" aligned.apk
+          $BT/apksigner sign --ks release.keystore --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "${{ steps.ver.outputs.apk }}" aligned.apk
+          $BT/apksigner verify "${{ steps.ver.outputs.apk }}"
+          rm -f release.keystore aligned.apk
+
+      - name: 릴리스 설명 만들기
+        run: |
+          PREV="${{ steps.ver.outputs.prev }}"
+          RANGE=$([ -n "$PREV" ] && echo "$PREV..HEAD" || echo "-15")
+          {
+            echo "## 네이티브 앱 시험판 (Kotlin/Compose 전환 중)"
+            echo "지금 앱과 따로 깔리는 「한자 합성 (네이티브)」예요. 기록도 따로예요."
+            echo
+            echo "## 바뀐 점"
+            git log --no-merges --pretty='- %s' $RANGE -- native web/data scripts/native-data.mjs scripts/native-font.py | sed -E 's/\[(skip ci|ci skip|no ci)\]//gI' | head -15
+            echo
+            echo "📲 아래 **${{ steps.ver.outputs.apk }}** 를 휴대폰에서 받아 설치하세요."
+          } > RELEASE.md
+          cat RELEASE.md
+
+      - name: GitHub Releases 에 올리기 (시험판)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: 한자 합성 네이티브 ${{ steps.ver.outputs.name }} (build ${{ steps.ver.outputs.code }})
+          body_path: RELEASE.md
+          prerelease: true
+          make_latest: false
+          files: ${{ steps.ver.outputs.apk }}

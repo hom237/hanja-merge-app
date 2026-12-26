@@ -33,4 +33,5 @@ node scripts/native-data.mjs          # 저장소 맨 위에서. 데이터 JSON 
 cd native && gradle assembleDebug     # Gradle 8.11 · JDK 17 · Android SDK 35
 ```
 PR을 올리면 `.github/workflows/native-pr.yml`이 테스트하고 시험 APK를 Actions Artifacts에 올려요.
+main에 합쳐지면 `.github/workflows/native-release.yml`이 서명한 APK를 Releases에 **시험판(pre-release)**으로 올려요(태그 `native-v…-b…`). 시험판이라 지금 앱의 업데이트 확인(`releases/latest`)엔 안 잡혀요.
 앱 ID는 전환 중엔 `com.hanjamerge.app.native`(지금 앱과 따로 깔림), 5단계에 `com.hanjamerge.app`으로 바꿔요.
