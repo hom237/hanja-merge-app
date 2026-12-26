@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +53,8 @@ import com.hanjamerge.app.data.HanjaData
 import com.hanjamerge.app.data.HanjaRepository
 import com.hanjamerge.app.notes.SaveButton
 import com.hanjamerge.app.notes.SaveSheet
+import com.hanjamerge.app.notes.hzText
+import com.hanjamerge.app.ui.components.Btn
 import com.hanjamerge.app.ui.components.hzStyle
 import com.hanjamerge.app.ui.theme.HanjaFont
 import com.hanjamerge.app.ui.theme.Hz
@@ -82,7 +85,13 @@ fun kunShow(k: String): AnnotatedString = buildAnnotatedString {
 /** 도감 상세: 종류·훈음·읽기·예시 단어·합성식·획순·해설·이 글자가 들어가는 합성 한자 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onBack: () -> Unit, onNewNote: (String) -> Unit = {}) {
+fun DetailScreen(
+    c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onBack: () -> Unit, onNewNote: (String) -> Unit = {},
+    mode: String = "book", onOut: (String) -> Unit = {},
+) {
+    val game = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.hanjamerge.app.HanjaApp).game
+    val gs by game.s.collectAsStateWithLifecycle()
+    val owned = remember(gs?.owned) { gs?.owned?.toHashSet() ?: emptySet() }
     val data by repo.data.collectAsStateWithLifecycle()
     val kv by repo.kv.collectAsStateWithLifecycle()
     val d = data ?: return
@@ -96,8 +105,12 @@ fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onB
             Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 Text("‹", fontSize = 30.sp, color = Hz.Ink)
             }
+            if (mode == "new") Text(
+                "새 한자 발견!", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Hz.Seal).padding(horizontal = 10.dp, vertical = 3.dp),
+            )
             Spacer(Modifier.weight(1f))
-            SaveButton(c, onClick = { saving = true })   // 📒 단어장에 담기
+            if (c in owned) SaveButton(c, onClick = { saving = true })   // 📒 단어장에 담기
             Spacer(Modifier.width(8.dp))
         }
         if (saving) SaveSheet(c, x.ko, onDismiss = { saving = false }, onNew = { onNewNote(c) })
@@ -178,6 +191,11 @@ fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onB
                     Spacer(Modifier.size(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         uses.forEach { y ->
+                            if (y.c !in owned) {   // 아직 못 만든 합성 한자는 ？ 로 (웹과 같음)
+                                Text(hzText("？ = $c + ?"), fontSize = 13.sp, color = Hz.Ink2,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .4f)).padding(horizontal = 8.dp, vertical = 5.dp))
+                                return@forEach
+                            }
                             Row(
                                 Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .7f))
                                     .clickable { onOpen(y.c) }.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -188,6 +206,14 @@ fun DetailScreen(c: String, repo: HanjaRepository, onOpen: (String) -> Unit, onB
                             }
                         }
                     }
+                }
+            }
+            // 아래 버튼: 보드·새 한자에서 왔으면 확인, 도감에서 왔으면 닫기 + 보드에 꺼내기
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (mode != "book" || c !in owned) Btn("확인", onBack, Modifier.weight(1f))
+                else {
+                    Btn("닫기", onBack, Modifier.weight(1f), primary = false)
+                    Btn("보드에 꺼내기", { onOut(c) }, Modifier.weight(1f))
                 }
             }
         }

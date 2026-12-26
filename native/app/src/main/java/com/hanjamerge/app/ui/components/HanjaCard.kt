@@ -1,10 +1,12 @@
 package com.hanjamerge.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -52,5 +54,29 @@ fun HanjaCard(x: HanjaChar, onClick: () -> Unit, modifier: Modifier = Modifier) 
             x.ko, fontSize = 11.5.sp, color = Hz.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 1.dp, start = 2.dp, end = 2.dp),
         )
+    }
+}
+
+/**
+ * 아직 못 모은 글자 (웹 card .locked): 기본 카드는 흐린 글자 + 🔒, 합성 한자는 ？ + '부품 + ?'(해방된 단계) · 🔒.
+ * can = 지금 가진 카드로 만들 수 있음 → 금색 테
+ */
+@Composable
+fun LockedCard(c: String, base: Boolean, sub: String, can: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .height(78.dp)
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Color(0xFFEFE5D0))
+            .then(if (can) Modifier.border(2.dp, Hz.Gold, shape) else Modifier.border(1.5.dp, Hz.Dash, shape))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(if (base) c else "？", style = hzStyle(30), color = Hz.Ink2.copy(alpha = if (base) .35f else .8f))
+        Text(sub, style = hzStyle(11, FontWeight.Medium), color = Hz.Ink2, maxLines = 1)
     }
 }

@@ -51,11 +51,16 @@ class PadState {
  * 오른쪽 위에 'n획 / 총획' 표시.
  */
 @Composable
-fun WritePad(state: PadState, size: Dp, need: Int, enabled: Boolean = true, onStroke: () -> Unit = {}) {
+fun WritePad(state: PadState, size: Dp, need: Int, enabled: Boolean = true, guide: String? = null, onStroke: () -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier.size(size).clip(shape).background(Hz.Fig).border(2.dp, Hz.Paper2, shape),
     ) {
+        // 도면 밑그림 (흐린 파랑)
+        if (guide != null) Text(
+            guide, style = com.hanjamerge.app.ui.components.hzStyle((size.value * .8f).toInt()).copy(lineHeight = (size.value * .95f).sp),
+            color = Color(0x261F4F7A), modifier = Modifier.align(Alignment.Center),
+        )
         Canvas(
             Modifier.size(size).pointerInput(enabled) {
                 if (!enabled) return@pointerInput

@@ -57,13 +57,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hanjamerge.app.data.HanjaData
 import com.hanjamerge.app.ui.components.HanjaCard
+import com.hanjamerge.app.ui.components.LockedCard
+import com.hanjamerge.app.game.GameSave
+import com.hanjamerge.app.game.Rules
 import com.hanjamerge.app.ui.components.hzStyle
 import com.hanjamerge.app.ui.theme.HanjaFont
 import com.hanjamerge.app.ui.theme.Hz
 
-/** 도감: 단계별 / 부수별 / 검색. 1단계에선 게임 진행이 없어서 모든 글자를 펼쳐 보여 줌 */
+/** 도감: 단계별 / 부수별 / 검색. 아직 못 모은 글자는 ？·🔒 카드(누르면 뜻·만드는 법) */
 @Composable
-fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, vm: BookViewModel = viewModel()) {
+fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, onBack: (() -> Unit)? = null, vm: BookViewModel = viewModel()) {
+    val game = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.hanjamerge.app.HanjaApp).game
+    val gs by game.s.collectAsStateWithLifecycle()
+    val rules by game.rules.collectAsStateWithLifecycle()
+    val kvAll by (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.hanjamerge.app.HanjaApp).repo.kv.collectAsStateWithLifecycle()
+    var locked by remember { mutableStateOf<String?>(null) }
+    var hintOpen by remember { mutableStateOf(false) }
+    val onLocked: (String) -> Unit = { locked = it }
     val data by vm.data.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
@@ -81,6 +91,7 @@ fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, vm: BookViewM
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) Text("‹", fontSize = 30.sp, color = Hz.Ink, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onBack).padding(end = 10.dp))
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(fontFamily = HanjaFont, fontWeight = FontWeight.Black)) { append("図") }
@@ -107,6 +118,7 @@ fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, vm: BookViewM
             error != null -> Message("도감 데이터를 못 읽었어요.\n$error")
             d == null -> Message("도감을 펼치는 중…")
             else -> {
+                val ctx = remember(gs, rules, onOpen) { BookCtx(gs?.owned?.toHashSet() ?: emptySet(), gs, rules, onOpen, onLocked) }
                 val gridState = rememberLazyGridState()
                 LaunchedEffect(query, sort) { gridState.scrollToItem(0) }
                 val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -119,17 +131,17 @@ fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, vm: BookViewM
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val r = result
-                    if (r != null) searchItems(d, r.first, r.second, query, onOpen)
+                    if (r != null) searchItems(d, r.first, r.second, query, ctx)
                     else {
                         full {
                             Text(
                                 "글자 위는 일본어 후리가나, 아래는 한국어 훈음이에요. 누르면 해설이 나와요.\n" +
-                                    "합성 한자 ${d.comps.size}자 · 부수 ${d.baseCount}자",
+                                    "모은 한자 ${ctx.owned.size}/${d.chars.size}자 · ？ 카드를 누르면 뜻과 만드는 법을 볼 수 있어요",
                                 fontSize = 12.sp, color = Hz.Ink2, lineHeight = 18.sp,
                             )
                         }
-                        if (sort == "rad") radItems(d, foldRad, vm::toggleRad, onOpen)
-                        else stageItems(d, foldStg, vm::toggleStage, onOpen)
+                        if (sort == "rad") radItems(d, foldRad, vm::toggleRad, ctx)
+                        else stageItems(d, foldStg, vm::toggleStage, ctx)
                         full {
                             Text(
                                 "획 데이터: KanjiVG © Ulrich Apel, CC BY-SA 3.0 · 글꼴: Noto Serif JP (SIL OFL)",
@@ -141,17 +153,36 @@ fun BookScreen(onOpen: (String) -> Unit, onNotes: () -> Unit = {}, vm: BookViewM
             }
         }
     }
+    val r0 = rules
+    if (r0 != null) {
+        locked?.let { c -> com.hanjamerge.app.game.LockedDialog(c, game, r0, onHint = { locked = null; hintOpen = true }, onDismiss = { locked = null }, strokes = { kvAll?.get(it)?.s?.size ?: 0 }) }
+        if (hintOpen) com.hanjamerge.app.game.HintDialog(game, r0, toast = { game.pendingToast.value = it },
+            onSpawn = { game.pendingSpawn.value = true; onBack?.invoke() }, onDismiss = { hintOpen = false })
+    }
 }
 
 private fun LazyGridScope.full(key: Any? = null, content: @Composable () -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
-private fun LazyGridScope.cards(d: HanjaData, keyPrefix: String, cs: List<String>, onOpen: (String) -> Unit) {
+/** 도감 카드에 필요한 게임 진행 (모은 글자·단계) */
+class BookCtx(val owned: Set<String>, val s: GameSave?, val r: Rules?, val onOpen: (String) -> Unit, val onLocked: (String) -> Unit)
+
+private fun LazyGridScope.cards(d: HanjaData, keyPrefix: String, cs: List<String>, ctx: BookCtx) {
     val list = cs.mapNotNull { d[it] }
-    items(list.size, key = { "$keyPrefix-$it" }) { i -> HanjaCard(list[i], onClick = { onOpen(list[i].c) }) }
+    items(list.size, key = { "$keyPrefix-$it" }) { i ->
+        val x = list[i]; val s = ctx.s; val r = ctx.r
+        if (s == null || r == null || x.c in ctx.owned) HanjaCard(x, onClick = { ctx.onOpen(x.c) })
+        else {
+            val open = r.cstage(x.c) <= s.stage
+            LockedCard(
+                x.c, x.base, if (x.base || !open) "🔒" else "${r.freePart(x.c)} + ?",
+                can = !x.base && open && r.canMake(x.c, ctx.owned), onClick = { ctx.onLocked(x.c) },
+            )
+        }
+    }
 }
 
-private fun LazyGridScope.stageItems(d: HanjaData, fold: Set<Int>, toggle: (Int) -> Unit, onOpen: (String) -> Unit) {
+private fun LazyGridScope.stageItems(d: HanjaData, fold: Set<Int>, toggle: (Int) -> Unit, ctx: BookCtx) {
     d.stages.forEachIndexed { i, st ->
         full("sh$i") {
             SectionHeader(folded = i in fold, onClick = { toggle(i) }, right = "합성 ${st.comps.size}자", top = if (i == 0) 6.dp else 18.dp) {
@@ -160,16 +191,16 @@ private fun LazyGridScope.stageItems(d: HanjaData, fold: Set<Int>, toggle: (Int)
         }
         if (i !in fold) {
             full("sr$i") { SubLabel("부수") }
-            cards(d, "s$i-r", st.r, onOpen)
+            cards(d, "s$i-r", st.r, ctx)
             if (st.comps.isNotEmpty()) {
                 full("sc$i") { SubLabel("합성 한자") }
-                cards(d, "s$i-c", st.comps, onOpen)
+                cards(d, "s$i-c", st.comps, ctx)
             }
         }
     }
 }
 
-private fun LazyGridScope.radItems(d: HanjaData, fold: Set<String>, toggle: (String) -> Unit, onOpen: (String) -> Unit) {
+private fun LazyGridScope.radItems(d: HanjaData, fold: Set<String>, toggle: (String) -> Unit, ctx: BookCtx) {
     d.radGroups.forEachIndexed { gi, g ->
         full("rh$gi") {
             SectionHeader(folded = g.r in fold, onClick = { toggle(g.r) }, right = "${g.cs.size}자", top = 14.dp) {
@@ -180,11 +211,11 @@ private fun LazyGridScope.radItems(d: HanjaData, fold: Set<String>, toggle: (Str
                 }
             }
         }
-        if (g.r !in fold) cards(d, "r$gi", g.cs, onOpen)
+        if (g.r !in fold) cards(d, "r$gi", g.cs, ctx)
     }
 }
 
-private fun LazyGridScope.searchItems(d: HanjaData, r: BookSearch.Result, subTitle: String, raw: String, onOpen: (String) -> Unit) {
+private fun LazyGridScope.searchItems(d: HanjaData, r: BookSearch.Result, subTitle: String, raw: String, ctx: BookCtx) {
     if (r.size == 0) {
         full("none") {
             Text(
@@ -198,10 +229,10 @@ private fun LazyGridScope.searchItems(d: HanjaData, r: BookSearch.Result, subTit
         Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${r.size}자") }; append(" 찾았어요") },
             fontSize = 13.sp, color = Hz.Ink, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
     }
-    cards(d, "m", r.main, onOpen)
+    cards(d, "m", r.main, ctx)
     if (r.sub.isNotEmpty()) {
         full("rs") { SubLabel(subTitle) }
-        cards(d, "u", r.sub, onOpen)
+        cards(d, "u", r.sub, ctx)
     }
 }
 
