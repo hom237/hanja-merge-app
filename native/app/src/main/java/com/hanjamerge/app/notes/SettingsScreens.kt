@@ -1,7 +1,6 @@
 package com.hanjamerge.app.notes
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -265,7 +264,7 @@ fun EditCharsScreen(id: String, onDone: () -> Unit, vm: NotesViewModel = viewMod
                 }
             }
             // 고르면 아래에서 올라오는 '단어장에서 빼기'
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 sel.isNotEmpty(),
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 18.dp),
                 enter = slideInVertically { it * 2 }, exit = slideOutVertically { it * 2 },
