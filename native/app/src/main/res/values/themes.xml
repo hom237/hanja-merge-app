@@ -1,0 +1,9 @@
+<resources>
+    <!-- 화면은 전부 Compose. 여기선 처음 뜰 때 바탕색(종이색)만 -->
+    <style name="Theme.Hanja" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

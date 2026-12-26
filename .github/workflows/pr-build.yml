@@ -6,7 +6,7 @@ name: PR 빌드 확인
 
 on:
   pull_request:
-    paths: ['web/**', 'app/**', 'plugins/**', 'capacitor.config.json', 'package.json', 'scripts/**', '.github/workflows/pr-build.yml']
+    paths: ['web/**', 'app/**', 'plugins/**', 'capacitor.config.json', 'package.json', 'scripts/**', '!scripts/native-*', '.github/workflows/pr-build.yml']
   workflow_dispatch:
 
 permissions:

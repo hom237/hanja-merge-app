@@ -1,0 +1,58 @@
+# 한자 합성 네이티브(Kotlin/Compose) — PR 빌드 확인 (시험용 APK)
+# · native/ 나 데이터·변환 스크립트가 바뀐 PR마다: web/data → JSON 변환 → JVM 단위 테스트 → 디버그 APK
+# · 시험 APK는 Actions 실행 화면 아래 Artifacts. 앱 ID com.hanjamerge.app.native 라 지금 앱과 따로 깔림
+# · 전환이 끝날 때까지 지금 웹 앱 워크플로(pr-build.yml·release-apk.yml)는 그대로
+name: 네이티브 PR 빌드
+
+on:
+  pull_request:
+    paths: ['native/**', 'web/data/**', 'scripts/native-*', '.github/workflows/native-pr.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: 데이터 변환 (web/data → native/app/src/main/assets/data)
+        run: node scripts/native-data.mjs
+
+      - name: 단위 테스트
+        working-directory: native
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: 디버그 빌드
+        working-directory: native
+        run: gradle assembleDebug --no-daemon
+
+      - name: 시험용 APK 올리기
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanja-native-pr${{ github.event.pull_request.number || 'manual' }}
+          path: native/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: 테스트 결과 올리기 (실패했을 때)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-test-report
+          path: native/app/build/reports/tests/
+          retention-days: 7

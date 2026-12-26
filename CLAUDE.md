@@ -20,6 +20,7 @@
 - `scripts/prepare-web.mjs` — web/ 폴더 전체 → www/ 복사(.md 빼고) + native.js·updater.js 붙임
 - `.github/workflows/release-apk.yml` — main에 `web/**`·`app/**`·`plugins/**`·설정이 푸시되면 APK 빌드 → 서명 → Releases 게시
 - `.github/workflows/pr-build.yml` — PR마다 디버그 APK 빌드(컴파일 확인) → Actions 실행 화면 Artifacts에 시험용 APK. 앱 ID `com.hanjamerge.app.test`·이름 '한자 합성 (시험)'이라 원래 앱과 따로 깔림(기록도 따로)
+- `native/` — **네이티브 앱(Kotlin + Compose, 전환 중)**. 지도·빌드는 `native/README.md`. 데이터는 `scripts/native-data.mjs`가 web/data → `native/app/src/main/assets/data/*.json`(빌드 때 생성, 저장소에 없음). 글꼴은 `scripts/native-font.py`로 자른 Noto Serif JP. PR 빌드 `.github/workflows/native-pr.yml`(단위 테스트 + 시험 APK, 앱 ID `com.hanjamerge.app.native`)
 - Capacitor 7, appId `com.hanjamerge.app`(바꾸지 말 것), `android/` 폴더는 빌드 때마다 새로 만들어서 저장소에 없음
 
 ## web/game.js 지도 (줄 번호는 대략, 바뀔 수 있음)
@@ -51,6 +52,7 @@
 
 ## ★ 지금 최우선: 안드로이드 네이티브 전환 (12-26 결정)
 - Capacitor(WebView) → **Kotlin + Jetpack Compose로 다시 만들기.** 계획·순서·기술 구성은 **`docs/네이티브전환.md`** (작업 전에 꼭 읽기)
+- 진행: **① 12-26 PR**(뼈대·데이터·도감·상세, 검색은 웹과 결과 같음 확인)
 - 순서: ① 뼈대·데이터·도감 → ② 단어장 → ③ 손글씨(ML Kit) → ④ 합성 보드 → ⑤ 마무리(온보딩·설정·업데이트·옛 기록 옮기기·바꿔 끼우기)
 - 새 앱은 저장소 안 새 폴더(예: `native/`), 앱 ID `com.hanjamerge.app`·같은 서명 키
 - 전환이 끝날 때까지 `web/`(지금 앱)은 손대지 않고 동기 테스트용으로 유지 — 기능 명세의 기준

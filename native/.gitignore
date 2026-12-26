@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+# scripts/native-data.mjs 가 web/data 에서 만드는 파일 (빌드 때마다 새로 만듦)
+app/src/main/assets/data/
