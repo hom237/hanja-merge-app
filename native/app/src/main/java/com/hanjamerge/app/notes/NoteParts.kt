@@ -127,19 +127,20 @@ fun NoteCard(x: HanjaChar, onClick: (() -> Unit)?, modifier: Modifier = Modifier
 fun Empty(t: String, modifier: Modifier = Modifier) =
     Text(t, fontSize = 13.5.sp, color = Hz.Ink2, textAlign = TextAlign.Center, lineHeight = 23.sp, modifier = modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 8.dp))
 
-/** 위 탭 (웹 .bpSort .nModes): 📋 목록 · 🃏 맞히기 (✍️ 써 보기는 3단계) */
+/** 위 탭 (웹 .bpSort .nModes): 📋 목록 · 🃏 맞히기 · ✍️ 써 보기 (badge = 맞히기·써 보기 오늘 볼 카드 수) */
 @Composable
-fun ModeTabs(mode: String, badge: Int, onMode: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ModeTabs(mode: String, badge: Pair<Int, Int>, onMode: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Hz.SortBg).padding(3.dp)) {
-        listOf("list" to "📋 목록", "flip" to "🃏 맞히기").forEach { (k, l) ->
+        listOf("list" to "📋 목록", "flip" to "🃏 맞히기", "write" to "✍️ 써 보기").forEach { (k, l) ->
             val on = k == mode
             Row(
                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) Hz.Card else Color.Transparent).clickable { onMode(k) }.padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(l, fontSize = 14.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) Hz.Ink else Hz.Ink2)
-                if (k == "flip" && badge > 0) Text(
-                    "$badge", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+                Text(l, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) Hz.Ink else Hz.Ink2, maxLines = 1)
+                val b = when (k) { "flip" -> badge.first; "write" -> badge.second; else -> 0 }
+                if (b > 0) Text(
+                    "$b", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
                     modifier = Modifier.padding(start = 5.dp).clip(RoundedCornerShape(9.dp)).background(Hz.Seal).padding(horizontal = 6.dp, vertical = 1.dp),
                 )
             }

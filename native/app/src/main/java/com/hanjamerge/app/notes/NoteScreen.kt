@@ -62,7 +62,7 @@ import com.hanjamerge.app.ui.components.hzStyle
 import com.hanjamerge.app.ui.theme.Hz
 
 /**
- * 단어장 하나 (웹 openNote): 항상 📋 목록부터, 위 탭으로 🃏 맞히기.
+ * 단어장 하나 (웹 openNote): 항상 📋 목록부터, 위 탭으로 🃏 맞히기 · ✍️ 써 보기.
  * 시험 중엔 탭·‹ 를 숨기고 ✕(와 휴대폰 뒤로가기)로 이 단어장 목록으로 돌아감.
  */
 @Composable
@@ -84,7 +84,7 @@ fun NoteScreen(
     var mode by rememberSaveable { mutableStateOf("list") }
     val testing = mode != "list"
     BackHandler(enabled = testing) { mode = "list" }
-    val badge = remember(n, srs, now) { vm.pools(n, "f", now).total }
+    val badge = remember(n, srs, now) { vm.pools(n, "f", now).total to vm.pools(n, "w", now).total }
 
     Page {
         PageTop(n.name, if (testing) null else onBack, sub = "${n.cs.size}자") {
@@ -103,6 +103,7 @@ fun NoteScreen(
                 ) { Text("＋", fontSize = 28.sp, color = Color.White) }
             }
             n.cs.isEmpty() -> Empty("아직 담은 한자가 없어요.\n목록의 ＋로 담거나, 도감 상세 오른쪽 위 📒를 눌러 보세요.")
+            mode == "write" -> WriteMode(d, n, vm, onList = { mode = "list" })
             else -> FlipMode(d, n, vm, onList = { mode = "list" })
         }
     }
@@ -241,10 +242,10 @@ private fun ReadLine(label: String, v: String) = Row(verticalAlignment = Alignme
 
 /** 오늘 볼 카드를 다 봤을 때 / 연습이 끝났을 때 (웹 srEnd) */
 @Composable
-private fun DoneBox(n: Note, vm: NotesViewModel, answered: Int, again: Int, practice: Boolean, onList: () -> Unit, onPractice: () -> Unit) {
+internal fun DoneBox(n: Note, vm: NotesViewModel, answered: Int, again: Int, practice: Boolean, onList: () -> Unit, onPractice: () -> Unit, m: String = "f") {
     val now = System.currentTimeMillis()
     val s = vm.srs.value
-    val info = Srs.info(n.cs, { s.get(it, "f") }, n.newDay, now)
+    val info = Srs.info(n.cs, { s.get(it, m) }, n.newDay, now)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(top = 44.dp).paperCard(20, shadow = 3).padding(start = 16.dp, end = 16.dp, top = 26.dp, bottom = 18.dp),

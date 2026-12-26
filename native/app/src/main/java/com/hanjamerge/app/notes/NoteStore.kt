@@ -90,8 +90,8 @@ class NoteStore(private val dao: NoteDao, private val scope: CoroutineScope) {
         return !has
     }
 
-    /** 채점: 새 글자였으면 하루 사용량도 하나 늘림 (웹 srUseNew + srGrade) */
-    fun grade(n: Note, c: String, m: String, g: Int, now: Long = System.currentTimeMillis()) {
+    /** 채점: 새 글자였으면 하루 사용량도 하나 늘림 (웹 srUseNew + srGrade). 채점 뒤 카드(연습이라 그대로면 원래 카드) */
+    fun grade(n: Note, c: String, m: String, g: Int, now: Long = System.currentTimeMillis()): SrsCard? {
         val o = _srs.value.get(c, m)
         if (o == null || o.q == 0) {
             val key = n.id + m
@@ -101,8 +101,9 @@ class NoteStore(private val dao: NoteDao, private val scope: CoroutineScope) {
             _newUse.update { it + (key to (e.day to e.count)) }
             write { putNewUse(e) }
         }
-        val x = Srs.grade(o, g, now) ?: return
+        val x = Srs.grade(o, g, now) ?: return o
         _srs.update { it.with(c, m, x) }
         write { putSrs(SrsEntity.of(c, m, x)) }
+        return x
     }
 }
