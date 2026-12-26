@@ -1,5 +1,8 @@
 package com.hanjamerge.app.notes
 
+import com.hanjamerge.app.ink.Recognizer
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -106,6 +109,7 @@ fun NoteSettingsScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onDel
                     else { vm.store.delete(n.id); toast("📒 ${n.name}을(를) 지웠어요"); onDeleted() }
                 },
             )
+            InkSettings(vm)
         }
     }
 }
@@ -303,3 +307,34 @@ private fun keyAt(grid: LazyGridState, p: Offset): String? =
         val x = it.offset.x; val y = it.offset.y - grid.layoutInfo.viewportStartOffset
         p.x >= x && p.x < x + it.size.width && p.y >= y && p.y < y + it.size.height
     }?.key as? String
+
+/** ✍️ 손글씨: ML Kit 인식 모델 받기·지우기 · 손글씨 기록 내보내기 (웹 설정의 같은 항목) */
+@Composable
+private fun InkSettings(vm: NotesViewModel) {
+    val st by vm.recognizer.state.collectAsStateWithLifecycle()
+    val cnt by vm.inkLog.count.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val toast = rememberToast()
+    var armed by remember { mutableStateOf(false) }
+    SetLabel("✍️ 손글씨")
+
+    when (st) {
+        Recognizer.State.READY -> SetRow(
+            "🧠", "손글씨 인식 모델 · 받았어요", if (armed) "한 번 더 누르면 지워요 · 지우면 옛 방식으로 채점해요" else "누르면 모델을 지울 수 있어요 (약 20MB)", warn = armed,
+            onClick = { if (!armed) armed = true else { armed = false; scope.launch { vm.recognizer.delete(); toast("모델을 지웠어요") } } },
+        )
+        Recognizer.State.DL -> SetRow("📥", "손글씨 인식 모델 · 받는 중…", "잠시만 기다려 주세요", onClick = {})
+        Recognizer.State.CHECK -> SetRow("🧠", "손글씨 인식 모델", "확인하는 중…", onClick = {})
+        else -> SetRow(
+            "🧠", "손글씨 인식 모델 받기", if (st == Recognizer.State.FAIL) "이 폰에서는 쓸 수 없어요 · 옛 방식으로 채점해요" else "약 20MB · 한 번만 · 와이파이에서 받는 걸 추천해요",
+            onClick = {
+                toast("📥 손글씨 인식 모델을 받고 있어요…")
+                scope.launch { toast(if (vm.recognizer.download()) "✓ 다 받았어요 · 이제 쓴 글자를 더 정확하게 알아봐요" else "모델을 받지 못했어요 · 인터넷 연결을 확인하고 다시 받아 주세요") }
+            },
+        )
+    }
+    SetRow(
+        "📤", "손글씨 기록 내보내기", "써 보기에서 낸 글씨 ${cnt}개 · 채점 기준을 맞추는 데 써요",
+        onClick = { if (!vm.inkLog.export()) toast("아직 기록이 없어요 · ✍️ 써 보기를 해 보세요") },
+    )
+}

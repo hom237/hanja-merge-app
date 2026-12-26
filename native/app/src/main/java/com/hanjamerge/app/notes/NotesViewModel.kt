@@ -21,6 +21,11 @@ class NotesViewModel(app: Application) : AndroidViewModel(app) {
     val notes = store.notes
     val srs = store.srs
     val newUse = store.newUse
+    val kv = happ.repo.kv
+    /** 손글씨: 획 비교(획 데이터를 다 읽으면 생김) · ML Kit · 손글씨 기록 */
+    val inkMatch = happ.inkMatch
+    val recognizer = happ.recognizer
+    val inkLog = happ.inkLog
 
     private val _now = MutableStateFlow(System.currentTimeMillis())
     val now: StateFlow<Long> = _now.asStateFlow()
