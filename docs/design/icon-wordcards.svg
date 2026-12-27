@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0.4 0.8 26 26">
-<g transform="translate(0.9 0.4) rotate(-18 12 12)">
-  <rect x="2.2" y="2.4" width="8.4" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
-  <rect x="5.2" y="4.4" width="9" height="14" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.7"/>
-  <circle cx="17.8" cy="6.4" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/>
-  <path fill="currentColor" fill-rule="evenodd" d="M10.4 6.9h8.6a1.9 1.9 0 0 1 1.9 1.9v11.9a1.9 1.9 0 0 1-1.9 1.9h-8.6a1.9 1.9 0 0 1-1.9-1.9v-11.9a1.9 1.9 0 0 1 1.9-1.9Zm5.8 1.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<g transform="rotate(-18 12 12)">
+  <rect x="3" y="3.6" width="9.6" height="14" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/>
+  <circle cx="17.4" cy="6.2" r="3.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M8.8 6.6h9.4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8.8a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2Zm6.7 1.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 1 0 0-2.5Z"/>
 </g>
 </svg>
