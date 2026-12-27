@@ -57,7 +57,7 @@
 - 새 앱은 저장소 안 새 폴더(예: `native/`), 앱 ID `com.hanjamerge.app`·같은 서명 키
 - **⑤ 때 같이 고칠 것 (12-27 폰에서 본 문제)**
   - 손글씨 모델 받기 진행 표시: ML Kit은 진행률(%)을 안 줌 → 받는 중(State.DL)에 움직이는 진행 바 + 지난 시간(0:42) + "약 20MB" 안내. 시작할 때 인터넷 없으면 바로 알림, 3분 넘으면 '다시 시도'. 설정과 쓰기 칸 안내(ModelOffer) 둘 다
-  - 합성 보드: 한자 카드 아래 훈음이 잘림(카드가 내용에 맞는 크기로) · 위쪽 '정리' 버튼은 빼기(12-27 사용자 결정, Figma에서도 뺌) · 도감 버튼이 폭을 다 먹지 않게, 오른쪽에 ⚙️ 설정
+  - 합성 보드: 한자 카드 아래 훈음이 잘림(카드가 내용에 맞는 크기로) · 위쪽 '정리' 버튼은 빼기(12-27 사용자 결정, Figma에서도 뺌) · 도감 버튼은 아이콘 없이 글자만('도감 3/2394'), 폭을 다 먹지 않게 · 오른쪽에 설정(톱니바퀴)
   - 전체 디자인은 사용자가 Figma로 따로 잡는 중(파일: https://www.figma.com/design/HMwzRxdiqszLs8bvqSOjU4 · 색 변수 Hanja Color = Hz, 글꼴 스타일, Tile 등 부품) → 나오면 그 디자인대로 테마·화면 바꾸기(그 전엔 큰 디자인 변경 말 것)
   - 아이콘: **Google Material Symbols(Rounded·채움)** 로 통일 (12-27 사용자 결정). 이모지 아이콘(📖📒💡🗑️⚙️ 등) → Material 아이콘으로 바꾸기. Compose는 `material-icons-extended`의 `Icons.Rounded.*`. Figma 부품: Icon/menu_book(도감)·book_2(단어장)·lightbulb(힌트)·edit(쓰기)·grid_view(정리)·delete·settings·add
 - 전환이 끝날 때까지 `web/`(지금 앱)은 손대지 않고 동기 테스트용으로 유지 — 기능 명세의 기준
