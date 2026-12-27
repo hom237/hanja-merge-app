@@ -59,7 +59,7 @@
   - 손글씨 모델 받기 진행 표시: ML Kit은 진행률(%)을 안 줌 → 받는 중(State.DL)에 움직이는 진행 바 + 지난 시간(0:42) + "약 20MB" 안내. 시작할 때 인터넷 없으면 바로 알림, 3분 넘으면 '다시 시도'. 설정과 쓰기 칸 안내(ModelOffer) 둘 다
   - 합성 보드: 한자 카드 아래 훈음이 잘림(카드가 내용에 맞는 크기로) · 위쪽 '정리' 버튼은 빼기(12-27 사용자 결정, Figma에서도 뺌) · 도감 버튼은 아이콘 없이 글자만('도감 3/2394'), 폭을 다 먹지 않게 · 오른쪽에 설정(톱니바퀴)
   - 전체 디자인은 사용자가 Figma로 따로 잡는 중(파일: https://www.figma.com/design/HMwzRxdiqszLs8bvqSOjU4 · 색 변수 Hanja Color = Hz, 글꼴 스타일, Tile 등 부품) → 나오면 그 디자인대로 테마·화면 바꾸기(그 전엔 큰 디자인 변경 말 것)
-  - 아이콘: **Google Material Symbols(Rounded·채움)** 로 통일 (12-27 사용자 결정). 이모지 아이콘(📖📒💡🗑️⚙️ 등) → Material 아이콘으로 바꾸기. Compose는 `material-icons-extended`의 `Icons.Rounded.*`. **단어장 아이콘만 직접 그린 것**(12-27 사용자 스케치: 기울어진 단어 카드 2장 + 고리) → `docs/design/icon-wordcards.svg`(24×24, currentColor), Compose에선 VectorDrawable로 변환해 씀 · Figma 부품: Icon/menu_book(도감)·book_2(옛 단어장)·lightbulb(힌트)·edit(쓰기)·grid_view(정리)·delete·settings·add
+  - 아이콘: **Google Material Symbols(Rounded·채움)** 로 통일 (12-27 사용자 결정). 이모지 아이콘(📖📒💡🗑️⚙️ 등) → Material 아이콘으로 바꾸기. Compose는 `material-icons-extended`의 `Icons.Rounded.*`. **단어장 아이콘만 직접 그린 것**(12-27 사용자 스케치: 기울어진 단어 카드 3장 + 고리) → `docs/design/icon-wordcards.svg`(24×24, currentColor), Compose에선 VectorDrawable로 변환해 씀 · Figma 부품: Icon/menu_book(도감)·book_2(옛 단어장)·lightbulb(힌트)·edit(쓰기)·grid_view(정리)·delete·settings·add
 - **(12-27 사용자 결정) 화면 정의(Figma)를 먼저 다 끝내고, 그 뒤에 앱을 만든다.** 화면 23개(A 합성 게임 7 · B 도감 3 · C 단어장 9 · D 설정·기타 4)의 정의는 **Claude Design 캔버스 「한자 합성 화면 정의」**(https://claude.ai/artifact/73uPNXcSgoMezCpjN7pAhK)에 있음 — Figma는 무료 한도 때문에 A 7개까지만(12-27). 사용자가 캔버스에서 고친 뒤 확정하면 그걸 기준으로 앱을 만듦. 화면 정의가 끝나기 전엔 화면·디자인 코드 작업 하지 말 것(기능 버그 수정은 괜찮음)
 - 전환이 끝날 때까지 `web/`(지금 앱)은 손대지 않고 동기 테스트용으로 유지 — 기능 명세의 기준
 - **아래 '그다음 할 일'은 전부 전환이 끝난 뒤에** (사용자 결정). ML Kit 인식은 ③단계에서 네이티브로 옮김
