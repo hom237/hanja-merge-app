@@ -60,6 +60,7 @@
   - 합성 보드: 한자 카드 아래 훈음이 잘림(카드가 내용에 맞는 크기로) · 위쪽 '정리' 버튼은 빼기(12-27 사용자 결정, Figma에서도 뺌) · 도감 버튼은 아이콘 없이 글자만('도감 3/2394'), 폭을 다 먹지 않게 · 오른쪽에 설정(톱니바퀴)
   - 전체 디자인은 사용자가 Figma로 따로 잡는 중(파일: https://www.figma.com/design/HMwzRxdiqszLs8bvqSOjU4 · 색 변수 Hanja Color = Hz, 글꼴 스타일, Tile 등 부품) → 나오면 그 디자인대로 테마·화면 바꾸기(그 전엔 큰 디자인 변경 말 것)
   - 아이콘: **Google Material Symbols(Rounded·채움)** 로 통일 (12-27 사용자 결정). 이모지 아이콘(📖📒💡🗑️⚙️ 등) → Material 아이콘으로 바꾸기. Compose는 `material-icons-extended`의 `Icons.Rounded.*`. Figma 부품: Icon/menu_book(도감)·book_2(단어장)·lightbulb(힌트)·edit(쓰기)·grid_view(정리)·delete·settings·add
+- **(12-27 사용자 결정) 화면 정의(Figma)를 먼저 다 끝내고, 그 뒤에 앱을 만든다.** Figma 「🗂 화면 목록」 페이지에 화면 23개(A 합성 게임 7 · B 도감 3 · C 단어장 9 · D 설정·기타 4) 틀이 있음 → 하나씩 채움. 화면 정의가 끝나기 전엔 화면·디자인 코드 작업 하지 말 것(기능 버그 수정은 괜찮음)
 - 전환이 끝날 때까지 `web/`(지금 앱)은 손대지 않고 동기 테스트용으로 유지 — 기능 명세의 기준
 - **아래 '그다음 할 일'은 전부 전환이 끝난 뒤에** (사용자 결정). ML Kit 인식은 ③단계에서 네이티브로 옮김
 
